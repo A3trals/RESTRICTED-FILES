@@ -804,7 +804,7 @@ $('#rf1').addEventListener('submit',async e=>{
   if(!res.ok)throw new Error(await res.text());
   lastSend=Date.now();put('animeRecovery',{salt,hash:await kdf(code,salt),exp:Date.now()+15*60000,tries:0});
   step(2);err('#rErr','Recovery email sent. Check your inbox and spam folder.',true);$('#rCode').focus();
- }catch(x){err('#rErr','Couldn’t send the recovery email. Try again in a moment.')}
+ }catch(x){const why=String(x&&x.message||x||'').replace(/\s+/g,' ').slice(0,160);err('#rErr','Couldn’t send the recovery email.'+(why?' EmailJS says: '+why:' Try again in a moment.'))}
 });
 $('#rf2').addEventListener('submit',async e=>{
  e.preventDefault();const c=$('#rCode').value.trim(),rec=get('animeRecovery',null);
