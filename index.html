@@ -194,6 +194,18 @@ dialog::backdrop{background:rgba(8,6,14,.72);-webkit-backdrop-filter:blur(3px);b
 .er .no{font-size:11px;font-weight:600;color:var(--mute);padding-left:10px}
 .ex{border:0;background:none;color:var(--mute);font-size:13px;padding:0 8px;height:36px;border-radius:8px}
 .ex:hover{color:#ff8fa3;background:var(--panel)}
+.er input.lk{display:none}
+.drop{display:flex;align-items:center;gap:10px;margin:4px 0 2px;min-height:40px;padding:6px 10px;border:1px dashed var(--line2);border-radius:9px;color:var(--mute);font-size:13px;cursor:pointer;transition:border-color .15s,background .15s,color .15s}
+.drop:hover,.drop.dz{border-color:var(--acc2);color:var(--ink);background:rgba(255,209,102,.06)}
+.drop svg{width:16px;height:16px;flex:none}
+.drop.has{border-style:solid;border-color:var(--line);color:var(--ink);cursor:default;background:var(--panel)}
+.drop .vn{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.drop .vs{color:var(--mute);font-size:12px;flex:none}
+.drop .ex{height:30px;margin-right:-4px}
+#vp{width:min(1100px,96vw)}
+.vbody{background:#000}
+#vpVideo{display:block;width:100%;max-height:72vh;background:#000}
+#vp .df .note{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #bakText{font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;min-height:150px}
 .menu{position:fixed;z-index:50;min-width:220px;background:#1f1b2c;border:1px solid var(--line2);border-radius:14px;box-shadow:0 20px 44px rgba(0,0,0,.6);padding:6px;min-width:190px;max-width:min(320px,92vw);max-height:min(380px,60vh);overflow-y:auto;overscroll-behavior:contain;animation:pop .12s ease-out}
 @keyframes pop{from{opacity:0;transform:translateY(-4px)}}
@@ -248,10 +260,15 @@ dialog::backdrop{background:rgba(8,6,14,.72);-webkit-backdrop-filter:blur(3px);b
    <label class="f">Number of episodes<input id="epCount" type="number" min="0" max="2000" inputmode="numeric"></label>
    <button type="button" class="btn" id="epApply">Update list</button>
   </div>
-  <p class="note">Rename any episode, give it an image, and add a link to where you watch it. The poster shows the selected episode's image, and clicking the poster opens its link. Use the pencil button to edit the show.</p>
+  <p class="note">Rename any episode, give it an image, and add its video file. The poster shows the selected episode's image, and clicking the poster plays its video. Videos are saved in this browser only, so they aren't included in Backup.</p>
   <div class="eplist" id="epList"></div>
  </div>
  <div class="df"><div><button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn pri" id="epSave">Save</button></div></div>
+</dialog>
+<dialog id="vp">
+ <div class="dh"><h2 id="vpTitle">Now playing</h2><button type="button" class="x" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+ <div class="vbody"><video id="vpVideo" controls playsinline preload="metadata"></video></div>
+ <div class="df"><span class="note" id="vpSub"></span><div><button type="button" class="btn" id="vpPrev">Previous</button><button type="button" class="btn pri" id="vpNext">Next episode</button></div></div>
 </dialog>
 <dialog id="bak">
  <div class="dh"><h2>Backup your list</h2><button type="button" class="x" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
@@ -262,6 +279,7 @@ dialog::backdrop{background:rgba(8,6,14,.72);-webkit-backdrop-filter:blur(3px);b
  <div class="df"><div><button type="button" class="btn" id="bakCopy">Copy</button><button type="button" class="btn pri" id="bakImport">Import</button></div></div>
 </dialog>
 <input id="epFile" type="file" accept="image/*" hidden>
+<input id="vidFile" type="file" accept="video/*,.mkv,.mp4,.webm,.mov,.m4v" hidden>
 <div id="toastBox"></div>
 
 <script id="data" type="application/json">{"updated":0,"items":[
@@ -301,9 +319,14 @@ function norm(it){
  if(!Array.isArray(it.episodes))it.episodes=Array.from({length:Math.min(2000,Math.max(0,+it.eps||0))},()=>({name:'',cover:''}));
  it.eps=it.episodes.length;it.ep=it.eps?Math.min(Math.max(1,+it.ep||0),it.eps):0;
 }
-const resize=(eps,n)=>{n=Math.min(2000,Math.max(0,n|0));eps=eps.slice(0,n);while(eps.length<n)eps.push({name:'',cover:'',link:''});return eps};
+const resize=(eps,n)=>{n=Math.min(2000,Math.max(0,n|0));eps=eps.slice(0,n);while(eps.length<n)eps.push({name:'',cover:''});return eps};
 const epName=(it,i)=>(it.episodes[i]&&it.episodes[i].name)||`Episode ${i+1}`;
 const fixLink=v=>{v=String(v||'').trim();if(!v)return '';if(!/^[a-z][a-z0-9+.-]*:/i.test(v))v='https://'+v;return /^https?:\/\/[^\s]+$/i.test(v)?v:''};
+const VDB=(()=>{let p;const open=()=>p||(p=new Promise((res,rej)=>{const q=indexedDB.open('animeTrackerVideos',1);q.onupgradeneeded=()=>q.result.createObjectStore('v');q.onsuccess=()=>res(q.result);q.onerror=()=>{p=null;rej(q.error)}}));
+ const tx=(mode,fn)=>open().then(db=>new Promise((res,rej)=>{const t=db.transaction('v',mode),q=fn(t.objectStore('v'));let out;q.onsuccess=()=>out=q.result;t.oncomplete=()=>res(out);t.onerror=t.onabort=()=>rej(t.error)}));
+ return{put:(k,v)=>tx('readwrite',st=>st.put(v,k)),get:k=>tx('readonly',st=>st.get(k)),del:k=>tx('readwrite',st=>st.delete(k)),keys:()=>tx('readonly',st=>st.getAllKeys())}})();
+const curVid=it=>{const e=it.ep&&it.episodes&&it.episodes[it.ep-1];return e&&e.vid?e:null};
+const fmtSize=b=>b>=1e9?(b/1e9).toFixed(1)+' GB':Math.max(1,Math.round(b/1e6))+' MB';
 const curLink=it=>{const e=it.ep&&it.episodes&&it.episodes[it.ep-1];return e?fixLink(e.link):''};
 const curCover=it=>{const e=it.ep&&it.episodes&&it.episodes[it.ep-1];return e&&safeUrl(e.cover)?e.cover:it.cover};
 function syncOrder(){const ids=new Set(S.items.map(i=>i.id));S.order=(Array.isArray(S.order)?S.order:[]).filter(id=>ids.has(id));const have=new Set(S.order);S.items.forEach(i=>{if(!have.has(i.id))S.order.push(i.id)})}
@@ -348,7 +371,7 @@ function renderStats(){
 function card({it,n},canDrag){
  const pct=it.eps?it.ep/it.eps*100:0;
  return `<article class="card" data-id="${esc(it.id)}" draggable="${canDrag}">
- <div class="pw">${(()=>{const L=curLink(it),inner=coverHTML(it.title,curCover(it),it.eps?`Episode ${it.ep}`:'')+`<span class="num">${n}</span>`;return L?`<a class="cov" href="${esc(L)}" target="_blank" rel="noopener noreferrer" draggable="false" aria-label="Open ${esc(it.title)} episode ${it.ep}">${inner}</a>`:`<button class="cov" data-act="edit" aria-label="Edit ${esc(it.title)}">${inner}</button>`})()}<button class="pen" data-act="edit" aria-label="Edit ${esc(it.title)}">${PEN}</button></div>
+ <div class="pw">${(()=>{const V=curVid(it),inner=coverHTML(it.title,curCover(it),it.eps?`Episode ${it.ep}`:'')+`<span class="num">${n}</span>`;return V?`<button class="cov" data-act="play" aria-label="Play ${esc(it.title)} episode ${it.ep}">${inner}</button>`:`<button class="cov" data-act="edit" aria-label="Edit ${esc(it.title)}">${inner}</button>`})()}<button class="pen" data-act="edit" aria-label="Edit ${esc(it.title)}">${PEN}</button></div>
  <div class="body">
   <h3 class="t">${esc(it.title)}</h3>
   <div class="meta">
@@ -459,6 +482,7 @@ $('#view').addEventListener('click',e=>{
  const b=e.target.closest('[data-act]');if(!b)return;
  const it=find(b.closest('[data-id]').dataset.id),act=b.dataset.act;
  if(act==='edit')openDlg(it);
+ if(act==='play')playVid(it);
  if(act==='epedit')openEp(it);
  if(menuAnchor===b){closeMenu();return}
  if(act==='status')statusMenu(b,it.status,v=>{it.status=v;if(v==='Finished'&&it.eps)it.ep=it.eps;it.u=Date.now();save()});
@@ -529,20 +553,41 @@ $('#fEpEdit').onclick=()=>{if(cur){const n=parseInt($('#fEps').value);openEp(cur
 
 /* ---------- episodes dialog ---------- */
 const epd=$('#epd');let epIt=null,epDraft=[],epTarget=-1;
-function epRow(x,i){const u=safeUrl(x.cover);return `<div class="er" data-i="${i}"><button type="button" class="eth" data-a="img" aria-label="${u?'Change':'Add'} image for episode ${i+1}">${u?`<img src="${esc(u)}" alt="">`:PLUS}</button><div><div class="no">Episode ${i+1}</div><input data-a="name" value="${esc(x.name)}" placeholder="Episode ${i+1}" aria-label="Name of episode ${i+1}"><input data-a="link" class="lk" type="url" inputmode="url" value="${esc(x.link||'')}" placeholder="Paste a link to watch it (optional)" aria-label="Link for episode ${i+1}"></div>${u?`<button type="button" class="ex" data-a="clr">Remove image</button>`:'<span></span>'}</div>`}
+function epRow(x,i){const u=safeUrl(x.cover);return `<div class="er" data-i="${i}"><button type="button" class="eth" data-a="img" aria-label="${u?'Change':'Add'} image for episode ${i+1}">${u?`<img src="${esc(u)}" alt="">`:PLUS}</button><div><div class="no">Episode ${i+1}</div><input data-a="name" value="${esc(x.name)}" placeholder="Episode ${i+1}" aria-label="Name of episode ${i+1}">${x.vid?`<div class="drop has"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 001.5.86l10.2-6.5a1 1 0 000-1.72L9.5 4.64A1 1 0 008 5.5z"/></svg><span class="vn" title="${esc(x.vname)}">${esc(x.vname||'Video')}</span><span class="vs">${x.vsize?fmtSize(x.vsize):''}</span><button type="button" class="ex" data-a="vclr">Remove</button></div>`:`<div class="drop" data-a="vid" role="button" tabindex="0" aria-label="Add a video file for episode ${i+1}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0L7 9m5-5l5 5M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg><span>Drop a video here, or click to choose</span></div>`}</div>${u?`<button type="button" class="ex" data-a="clr">Remove image</button>`:'<span></span>'}</div>`}
 function drawEps(){$('#epList').innerHTML=epDraft.length?epDraft.map(epRow).join(''):'<p class="note">No episodes yet. Enter how many there are and press Update list.</p>'}
 function openEp(it,count){
- epIt=it;epDraft=it.episodes.map(x=>({...x}));if(count!=null)epDraft=resize(epDraft,count);
+ epIt=it;epRemoved.length=0;epDraft=it.episodes.map(x=>({...x}));if(count!=null)epDraft=resize(epDraft,count);
  $('#epTitle').textContent=it.title;$('#epCount').value=epDraft.length;drawEps();epd.showModal();
 }
 $('#epApply').onclick=()=>{epDraft=resize(epDraft,parseInt($('#epCount').value)||0);$('#epCount').value=epDraft.length;drawEps()};
 $('#epCount').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#epApply').click()}});
-$('#epList').addEventListener('input',e=>{const a=e.target.dataset.a,x=epDraft[+e.target.closest('.er').dataset.i];if(a==='name')x.name=e.target.value.trim();if(a==='link')x.link=e.target.value.trim()});
-$('#epList').addEventListener('change',e=>{if(e.target.dataset.a!=='link')return;const v=e.target.value.trim(),f=fixLink(v);if(v&&!f)toast('That link doesn’t look right. It should be a web address.');else{e.target.value=f;epDraft[+e.target.closest('.er').dataset.i].link=f}});
+$('#epList').addEventListener('input',e=>{const a=e.target.dataset.a,x=epDraft[+e.target.closest('.er').dataset.i];if(a==='name')x.name=e.target.value.trim()});
+let vidTarget=-1;const epRemoved=[];
+const isVideo=f=>f&&(/^video\//.test(f.type)||/\.(mkv|mp4|m4v|webm|mov|avi|ogv)$/i.test(f.name));
+function probe(f){return new Promise(res=>{const v=document.createElement('video'),u=URL.createObjectURL(f);let done=false;const end=ok=>{if(done)return;done=true;URL.revokeObjectURL(u);v.removeAttribute('src');res(ok)};v.preload='metadata';v.muted=true;v.onloadedmetadata=()=>end(true);v.onerror=()=>end(false);setTimeout(()=>end(true),8000);v.src=u})}
+async function attachVideo(i,f){
+ if(!isVideo(f)){toast('That isn’t a video file.');return}
+ const zone=$(`#epList .er[data-i="${i}"] .drop`);if(zone)zone.lastElementChild.textContent='Checking video…';
+ if(!(await probe(f))){toast('This browser can’t play that file. Convert it to MP4 (for example with HandBrake) and try again.');const r0=$(`#epList .er[data-i="${i}"]`);if(r0)r0.outerHTML=epRow(epDraft[i],i);return}
+ if(zone)zone.lastElementChild.textContent='Saving video…';
+ const id='v'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+ try{await VDB.put(id,{blob:f,name:f.name,type:f.type});try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(x){}}
+ catch(x){toast(/quota/i.test(String(x&&(x.name+x.message)))?'Not enough browser storage for this video.':'Couldn’t save that video in this browser.');const r0=$(`#epList .er[data-i="${i}"]`);if(r0)r0.outerHTML=epRow(epDraft[i],i);return}
+ if(epDraft[i].vid)epRemoved.push(epDraft[i].vid);
+ Object.assign(epDraft[i],{vid:id,vname:f.name,vsize:f.size});
+ const r2=$(`#epList .er[data-i="${i}"]`);if(r2)r2.outerHTML=epRow(epDraft[i],i);
+}
+$('#vidFile').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f&&vidTarget>=0)attachVideo(vidTarget,f)});
+$('#epList').addEventListener('keydown',e=>{const z=e.target.closest('.drop[data-a=vid]');if(z&&(e.key==='Enter'||e.key===' ')){e.preventDefault();z.click()}});
+$('#epList').addEventListener('dragover',e=>{const z=e.target.closest('.er');if(!z||!e.dataTransfer.types.includes('Files'))return;e.preventDefault();document.querySelectorAll('.drop.dz').forEach(x=>x.classList.remove('dz'));const d=z.querySelector('.drop[data-a=vid]');if(d)d.classList.add('dz')});
+$('#epList').addEventListener('dragleave',e=>{if(!e.relatedTarget||!$('#epList').contains(e.relatedTarget))document.querySelectorAll('.drop.dz').forEach(x=>x.classList.remove('dz'))});
+$('#epList').addEventListener('drop',e=>{const z=e.target.closest('.er');if(!z)return;e.preventDefault();document.querySelectorAll('.drop.dz').forEach(x=>x.classList.remove('dz'));const f=[...e.dataTransfer.files][0];if(f)attachVideo(+z.dataset.i,f)});
 $('#epList').addEventListener('click',e=>{
- const b=e.target.closest('[data-a]');if(!b||b.dataset.a==='name'||b.dataset.a==='link')return;const i=+b.closest('.er').dataset.i;
+ const b=e.target.closest('[data-a]');if(!b||b.dataset.a==='name')return;const i=+b.closest('.er').dataset.i;
  if(b.dataset.a==='img'){epTarget=i;$('#epFile').click()}
  if(b.dataset.a==='clr'){epDraft[i].cover='';b.closest('.er').outerHTML=epRow(epDraft[i],i)}
+ if(b.dataset.a==='vid'){vidTarget=i;$('#vidFile').click()}
+ if(b.dataset.a==='vclr'){epRemoved.push(epDraft[i].vid);delete epDraft[i].vid;delete epDraft[i].vname;delete epDraft[i].vsize;b.closest('.er').outerHTML=epRow(epDraft[i],i)}
 });
 $('#epFile').addEventListener('change',async e=>{
  const f=e.target.files[0];e.target.value='';if(!f||epTarget<0)return;const i=epTarget;
@@ -551,9 +596,25 @@ $('#epFile').addEventListener('change',async e=>{
 });
 $('#epSave').onclick=()=>{
  if(+$('#epCount').value!==epDraft.length)epDraft=resize(epDraft,parseInt($('#epCount').value)||0);
- epDraft.forEach(x=>x.link=fixLink(x.link));epIt.episodes=epDraft;epIt.eps=epDraft.length;epIt.ep=Math.min(epIt.ep,epIt.eps);epIt.u=Date.now();
+ const keep=new Set(epDraft.map(x=>x.vid).filter(Boolean));epIt.episodes.forEach(x=>{if(x.vid&&!keep.has(x.vid))epRemoved.push(x.vid)});epRemoved.forEach(id=>{if(id&&!keep.has(id))VDB.del(id).catch(()=>{})});epRemoved.length=0;
+ epIt.episodes=epDraft;epIt.eps=epDraft.length;epIt.ep=Math.min(epIt.ep,epIt.eps);epIt.u=Date.now();
  epd.close();if(dlg.open&&cur===epIt)$('#fEps').value=epIt.eps||'';save();
 };
+
+/* ---------- video player ---------- */
+const vp=$('#vp'),vv=$('#vpVideo');let vpIt=null,vpUrl=null;
+async function playVid(it){
+ const e=curVid(it);if(!e){openDlg(it);return}
+ let rec=null;try{rec=await VDB.get(e.vid)}catch(x){}
+ if(!rec||!rec.blob){toast('That video isn’t saved in this browser. Add it again in Edit episodes.');delete e.vid;delete e.vname;delete e.vsize;save();return}
+ vpIt=it;if(vpUrl)URL.revokeObjectURL(vpUrl);vpUrl=URL.createObjectURL(rec.blob);
+ $('#vpTitle').textContent=it.title;{const nm=it.episodes[it.ep-1].name;$('#vpSub').textContent=(nm?nm+' · ':'')+`Episode ${it.ep} of ${it.eps}`;}
+ $('#vpPrev').hidden=it.ep<=1;$('#vpNext').hidden=it.ep>=it.eps;
+ vv.src=vpUrl;if(!vp.open)vp.showModal();vv.play().catch(()=>{});
+}
+function vpGo(d){const it=vpIt;if(!it)return;pickEpisode(it,it.ep+d);if(curVid(it))playVid(it);else{vp.close();toast(`Moved to Episode ${it.ep}. It doesn’t have a video yet.`)}}
+$('#vpNext').onclick=()=>vpGo(1);$('#vpPrev').onclick=()=>vpGo(-1);
+vp.addEventListener('close',()=>{vv.pause();vv.removeAttribute('src');vv.load();if(vpUrl){URL.revokeObjectURL(vpUrl);vpUrl=null}vpIt=null});
 
 /* ---------- backup ---------- */
 const bak=$('#bak');
@@ -564,13 +625,17 @@ $('#bakImport').onclick=()=>{
  const items=Array.isArray(d)?d:d&&d.items;
  if(!Array.isArray(items)||!items.every(i=>i&&typeof i.title==='string')){toast('That doesn’t look like a backup');return}
  const old=S.items,oldO=S.order;
- S.items=items.map((i,n)=>({id:String(i.id||'a'+n+Date.now().toString(36)),title:i.title,status:sCol[i.status]?i.status:'Not started',rank:rCol[i.rank]?i.rank:'N/A',ep:+i.ep||0,eps:+i.eps||0,note:String(i.note||''),cover:typeof i.cover==='string'?i.cover:'',u:+i.u||0,episodes:Array.isArray(i.episodes)?i.episodes.slice(0,2000).map(x=>({name:String(x&&x.name||''),cover:x&&typeof x.cover==='string'?x.cover:'',link:fixLink(x&&x.link)})):undefined}));
+ S.items=items.map((i,n)=>({id:String(i.id||'a'+n+Date.now().toString(36)),title:i.title,status:sCol[i.status]?i.status:'Not started',rank:rCol[i.rank]?i.rank:'N/A',ep:+i.ep||0,eps:+i.eps||0,note:String(i.note||''),cover:typeof i.cover==='string'?i.cover:'',u:+i.u||0,episodes:Array.isArray(i.episodes)?i.episodes.slice(0,2000).map(x=>({name:String(x&&x.name||''),cover:x&&typeof x.cover==='string'?x.cover:'',...(x&&typeof x.vid==='string'&&/^v[a-z0-9]+$/.test(x.vid)?{vid:x.vid,vname:String(x.vname||''),vsize:+x.vsize||0}:{})})):undefined}));
  S.items.forEach(norm);
  S.order=Array.isArray(d.order)?d.order.map(String):S.items.map(i=>i.id);
  bak.close();save();toast(`Imported ${S.items.length} shows`,()=>{S.items=old;S.order=oldO;save()});
 };
 
 render();
+VDB.keys().then(keys=>{const have=new Set(keys),used=new Set();let changed=false;
+ S.items.forEach(it=>it.episodes.forEach(x=>{if(!x.vid)return;if(have.has(x.vid))used.add(x.vid);else{delete x.vid;delete x.vname;delete x.vsize;changed=true}}));
+ keys.forEach(k=>{if(!used.has(k))VDB.del(k).catch(()=>{})});if(changed)save();
+}).catch(()=>{});
 try{const y=+sessionStorage.getItem('animeScroll');if(y){scrollTo(0,y);sessionStorage.removeItem('animeScroll')}}catch(e){}
 if(window.claude?.use)window.claude.use('artifact').then(a=>{A=a}).catch(()=>{});
 }
