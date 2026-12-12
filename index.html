@@ -410,6 +410,9 @@ const curCover=it=>{if(it.eps){const e=it.episodes[it.ep-1];return e?imgUrl(e.co
 function syncOrder(){const ids=new Set(S.items.map(i=>i.id));S.order=(Array.isArray(S.order)?S.order:[]).filter(id=>ids.has(id));const have=new Set(S.order);S.items.forEach(i=>{if(!have.has(i.id))S.order.push(i.id)})}
 const az=()=>S.items.sort((a,b)=>a.title.localeCompare(b.title,undefined,{numeric:true,sensitivity:'base'}));
 S.items.forEach(norm);az();syncOrder();
+/* Every show goes back to Episode 1 when the page loads (refresh / new tab) or locks. */
+const resetEps=()=>{let c=false;S.items.forEach(it=>{if(it.eps&&it.ep!==1){it.ep=1;c=true}});return c};
+if(resetEps()){try{localStorage.setItem('animeTracker',JSON.stringify(S))}catch(e){}}
 
 let A=null,ro=false,timer=null,ui={q:'',sort:'az',filter:'',view:'grid'};
 try{Object.assign(ui,JSON.parse(localStorage.getItem('animeTrackerUI')||'{}'),{q:''})}catch(e){}
@@ -722,6 +725,7 @@ $('#bakImport').onclick=()=>{
  bak.close();save();toast(`Imported ${S.items.length} shows`,()=>{S.items=old;S.order=oldO;save()});
 };
 
+addEventListener('tracker:locked',()=>{if(resetEps())save()});
 render();
 VDB.keys().then(async keys=>{const have=new Set(keys),used=new Set(),imgs=[];let changed=false;
  const ref=c=>{const m=/^idb:(i[a-z0-9]+)$/.exec(c||'');if(m&&have.has(m[1])){used.add(m[1]);imgs.push(m[1])}};
@@ -757,6 +761,7 @@ const IDLE_MS=5*60*1000;let isOpen=false,lastActive=Date.now();
 try{sessionStorage.removeItem('animeUnlocked')}catch(e){}
 function relock(){
  if(!isOpen)return;isOpen=false;
+ dispatchEvent(new Event('tracker:locked'));
  const v=document.querySelector('#vpVideo');if(v)v.pause();
  document.querySelectorAll('dialog[open]').forEach(d=>d.close());
  document.querySelectorAll('.menu').forEach(m=>m.hidden=true);
