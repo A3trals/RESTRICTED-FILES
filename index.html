@@ -298,7 +298,7 @@ let S=JSON.parse($('#data').textContent);
 try{const l=JSON.parse(localStorage.getItem('animeTracker')||'null');if(l&&l.updated>S.updated)S=l}catch(e){}
 function norm(it){
  if(!Array.isArray(it.episodes))it.episodes=Array.from({length:Math.min(2000,Math.max(0,+it.eps||0))},()=>({name:'',cover:''}));
- it.eps=it.episodes.length;it.ep=Math.min(Math.max(0,+it.ep||0),it.eps);
+ it.eps=it.episodes.length;it.ep=it.eps?Math.min(Math.max(1,+it.ep||0),it.eps):0;
 }
 const resize=(eps,n)=>{n=Math.min(2000,Math.max(0,n|0));eps=eps.slice(0,n);while(eps.length<n)eps.push({name:'',cover:''});return eps};
 const epName=(it,i)=>(it.episodes[i]&&it.episodes[i].name)||`Episode ${i+1}`;
@@ -352,7 +352,7 @@ function card({it,n},canDrag){
    <div><span class="cap">Status</span><button class="pill" data-act="status" aria-label="Status: ${esc(it.status)}" aria-haspopup="listbox" aria-expanded="false" style="${pillStyle(sCol[it.status])}"><span>${esc(it.status)}</span>${CARET}</button></div>
    <div><span class="cap">Ranking</span><button class="pill" data-act="rank" aria-label="Ranking: ${esc(it.rank)}" aria-haspopup="listbox" aria-expanded="false" style="${pillStyle(rCol[it.rank],it.rank==='N/A')}"><span>${esc(it.rank)}</span>${CARET}</button></div>
   </div>
-  ${it.eps?`<button class="epb" data-act="ep" aria-haspopup="listbox" aria-expanded="false" aria-label="Episode"><span class="lbl">${it.ep?esc(epName(it,it.ep-1)):'Not started'}</span><small>${it.ep}/${it.eps}</small>${CARET}<i style="width:${pct}%"></i></button>`:`<button class="epb none" data-act="epedit">+ Add episodes</button>`}
+  ${it.eps?`<button class="epb" data-act="ep" aria-haspopup="listbox" aria-expanded="false" aria-label="Episode"><span class="lbl">${esc(epName(it,it.ep-1))}</span><small>${it.ep}/${it.eps}</small>${CARET}<i style="width:${pct}%"></i></button>`:`<button class="epb none" data-act="epedit">+ Add episodes</button>`}
  </div></article>`;
 }
 function renderGrid(L){
@@ -380,7 +380,7 @@ const find=id=>S.items.find(i=>i.id===id);
 
 /* ---------- saving ---------- */
 function save(delay=1500){
- az();syncOrder();S.updated=Date.now();
+ S.items.forEach(norm);az();syncOrder();S.updated=Date.now();
  try{localStorage.setItem('animeTracker',JSON.stringify(S))}catch(e){if(e&&/quota/i.test(e.name+e.message))setTimeout(()=>toast('Your browser’s storage is full, so this change may not be kept. Remove some images or make a Backup.'),50)}
  render();
  if(ro){setState('· Read-only: changes stay on this device');return}
@@ -447,9 +447,9 @@ const rankMenu=(b,cur,pick)=>openMenu(b,RANKS.map(([n])=>mi(n,rankPill(n),n===cu
 /* ---------- card interactions ---------- */
 function pickEpisode(it,v){
  if(v==='__edit'){openEp(it);return}
- it.ep=Math.min(Math.max(0,+v||0),it.eps);it.u=Date.now();
- if(it.ep&&it.ep===it.eps&&it.status!=='Finished'){it.status='Finished';toast(`Finished ${it.title}! Don’t forget to rank it.`)}
- else if(it.ep&&it.status==='Not started')it.status='In progress';
+ it.ep=Math.min(Math.max(1,+v||1),it.eps);it.u=Date.now();
+ if(it.ep===it.eps&&it.status!=='Finished'){it.status='Finished';toast(`Finished ${it.title}! Don’t forget to rank it.`)}
+ else if(it.status==='Not started')it.status='In progress';
  save();
 }
 $('#view').addEventListener('click',e=>{
@@ -460,8 +460,7 @@ $('#view').addEventListener('click',e=>{
  if(menuAnchor===b){closeMenu();return}
  if(act==='status')statusMenu(b,it.status,v=>{it.status=v;if(v==='Finished'&&it.eps)it.ep=it.eps;it.u=Date.now();save()});
  if(act==='rank')rankMenu(b,it.rank,v=>{it.rank=v;it.u=Date.now();save()});
- if(act==='ep')openMenu(b,mi(0,'<span class="ep muted"><span>Not started</span></span>',!it.ep)+
-  it.episodes.map((x,i)=>{const u=safeUrl(x.cover);return mi(i+1,`<span class="ep">${u?`<img src="${esc(u)}" alt="">`:''}<span>${esc(epName(it,i))}</span></span>`,it.ep===i+1)}).join('')+
+ if(act==='ep')openMenu(b,it.episodes.map((x,i)=>{const u=safeUrl(x.cover);return mi(i+1,`<span class="ep">${u?`<img src="${esc(u)}" alt="">`:''}<span>${esc(epName(it,i))}</span></span>`,it.ep===i+1)}).join('')+
   '<div class="msep"></div>'+mi('__edit','<span>Edit episodes…</span>',false,'mf'),v=>pickEpisode(it,v));
 });
 
