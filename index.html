@@ -313,20 +313,6 @@ body.locked .lk-b{filter:blur(16px) saturate(.8);pointer-events:none;user-select
 body.locked{overflow:hidden}
 .lock{position:fixed;inset:0;z-index:70;display:grid;place-items:center;padding:20px;background:rgba(10,8,16,.45);transition:opacity .35s}
 .lock.gone{opacity:0;pointer-events:none}
-.lock{overflow:hidden}
-.tape{position:absolute;left:50%;top:50%;width:170vmax;height:58px;display:flex;align-items:center;overflow:hidden;pointer-events:none;
- background:linear-gradient(#14111c,#14111c) top/100% 7px no-repeat,linear-gradient(#14111c,#14111c) bottom/100% 7px no-repeat,#ffd166;
- box-shadow:0 10px 30px rgba(0,0,0,.5);opacity:.92}
-.tape::before,.tape::after{content:'';position:absolute;left:0;right:0;height:7px;background:repeating-linear-gradient(-45deg,#ffd166 0 9px,#14111c 9px 18px);z-index:1}
-.tape::before{top:0}.tape::after{bottom:0}
-.t1{transform:translate(-50%,-50%) translateY(-18vh) rotate(-24deg)}
-.t2{transform:translate(-50%,-50%) translateY(18vh) rotate(24deg)}
-.tr{display:flex;flex:none;width:max-content;animation:tape 26s linear infinite}
-.t2 .tr{animation-direction:reverse}
-.tr span{flex:none;padding:0 26px;font-weight:900;font-size:19px;letter-spacing:.14em;color:#14111c;white-space:nowrap}
-.tr span b{display:inline-block;margin-right:12px;font-size:20px}
-@keyframes tape{to{transform:translateX(-50%)}}
-.lkc{position:relative;z-index:2}
 .lkc{width:min(420px,100%);background:var(--panel);border:1px solid var(--line2);border-radius:22px;padding:30px 28px 22px;box-shadow:0 30px 80px rgba(0,0,0,.6);text-align:center;animation:pop .25s ease-out}
 .lki{width:60px;height:60px;margin:0 auto 14px;border-radius:18px;display:grid;place-items:center;font-size:28px;background:linear-gradient(160deg,#2c2440,#1a1626);border:1px solid var(--line2)}
 .lkc h2{margin:0;font-size:24px;font-weight:900;letter-spacing:-.01em}
@@ -347,8 +333,6 @@ body.locked{overflow:hidden}
 .lkrec .note{margin:0 0 12px;font-size:13px}
 </style>
 <div id="lock" class="lock" role="dialog" aria-modal="true" aria-labelledby="lkT">
- <div class="tape t1" aria-hidden="true"><div class="tr"></div></div>
- <div class="tape t2" aria-hidden="true"><div class="tr"></div></div>
  <div class="lkc" id="lkCard">
   <div class="lki" aria-hidden="true">🔒</div>
   <h2 id="lkT">Restricted access</h2>
@@ -816,7 +800,6 @@ const MAIL_SALT='aa78deb876f8502a',MAIL_HASH='af6f3879c98d0467ed5961136681cd6bba
 /* Email sending (EmailJS). Fill these in to turn on recovery emails. */
 const EMAILJS={service:'service_62ggilk',template:'template_fcxzyz7',publicKey:'4k7btdRlqQANthtUB'};
 const $=s=>document.querySelector(s),lock=$('#lock'),blurred=document.querySelectorAll('.lk-b');
-document.querySelectorAll('.tape .tr').forEach(tr=>{tr.innerHTML=Array(24).fill('<span><b>⚠</b>RESTRICTED ACCESS</span>').join('')});
 const enc=t=>new TextEncoder().encode(t);
 async function kdf(text,salt){const k=await crypto.subtle.importKey('raw',enc(text),'PBKDF2',false,['deriveBits']);const b=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:enc(salt),iterations:200000},k,256);return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
