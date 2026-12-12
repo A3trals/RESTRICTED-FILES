@@ -456,7 +456,7 @@ $('#view').addEventListener('click',e=>{
  if(menuAnchor===b){closeMenu();return}
  if(act==='status')statusMenu(b,it.status,v=>{it.status=v;if(v==='Finished'&&it.eps)it.ep=it.eps;it.u=Date.now();save()});
  if(act==='rank')rankMenu(b,it.rank,v=>{it.rank=v;it.u=Date.now();save()});
- if(act==='ep')openMenu(b,`<div class="mh"><b>${esc(it.title)}</b><span>${it.ep} of ${it.eps}</span></div>`+it.episodes.map((x,i)=>mi(i+1,`<span class="ep"><span>${esc(epName(it,i))}</span>${safeUrl(x.cover)?`<span class="hasimg" title="Has an image">${IMGI}</span>`:''}</span>`,it.ep===i+1)).join('')+
+ if(act==='ep')openMenu(b,`<div class="mh"><b>${esc(it.title)}</b><span>${it.ep} of ${it.eps}</span></div>`+it.episodes.map((x,i)=>mi(i+1,`<span class="ep"><span>${esc(epName(it,i))}</span></span>`,it.ep===i+1)).join('')+
   '<div class="msep"></div>'+mi('__edit','<span>Edit episodes…</span>',false,'mf'),v=>pickEpisode(it,v));
 });
 
