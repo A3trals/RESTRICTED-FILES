@@ -123,6 +123,10 @@ main{padding:var(--gap) 0 80px}
 @media(hover:none){.pen{opacity:1;transform:none}}
 .body{display:flex;flex-direction:column;gap:12px;padding:0 4px 4px;flex:1}
 .t{font-weight:700;font-size:16px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.5em;margin:0}
+.th{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.th .t{flex:1}
+.th .rk{flex:none;margin-top:-2px}
+.sep{border:0;height:1px;margin:0;background:linear-gradient(90deg,var(--line2),var(--line) 60%,transparent)}
 .meta{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
 .cap{display:block;font-size:11px;font-weight:600;color:var(--mute);margin-bottom:5px}
 .meta .pill{max-width:100%}
@@ -480,11 +484,8 @@ function card({it,n},canDrag){
  return `<article class="card${ui.sel&&ui.sel.has(it.id)?' picked':''}" data-id="${esc(it.id)}" draggable="${canDrag}"${ui.sel?` role="checkbox" tabindex="0" aria-checked="${ui.sel.has(it.id)}"`:''}>${ui.sel?`<span class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>`:''}
  <div class="pw">${(()=>{const V=curVid(it),inner=coverHTML(it.title,curCover(it),it.eps?`Episode ${it.ep}`:'')+`<span class="num">${n}</span>`;return V?`<button class="cov" data-act="play" aria-label="Play ${esc(it.title)} episode ${it.ep}">${inner}</button>`:`<button class="cov" data-act="edit" aria-label="Edit ${esc(it.title)}">${inner}</button>`})()}<button class="pen" data-act="edit" aria-label="Edit ${esc(it.title)}">${PEN}</button></div>
  <div class="body">
-  <h3 class="t">${esc(it.title)}</h3>
-  <div class="meta">
-   <div><span class="cap">Status</span><button class="pill" data-act="status" aria-label="Status: ${esc(it.status)}" aria-haspopup="listbox" aria-expanded="false" style="${pillStyle(sCol[it.status])}"><span>${esc(it.status)}</span>${CARET}</button></div>
-   <div><span class="cap">Ranking</span><button class="pill" data-act="rank" aria-label="Ranking: ${esc(it.rank)}" aria-haspopup="listbox" aria-expanded="false" style="${pillStyle(rCol[it.rank],it.rank==='N/A')}"><span>${esc(it.rank)}</span>${CARET}</button></div>
-  </div>
+  <div class="th"><h3 class="t">${esc(it.title)}</h3><button class="pill rk" data-act="rank" aria-label="Ranking: ${esc(it.rank)}" aria-haspopup="listbox" aria-expanded="false" style="${pillStyle(rCol[it.rank],it.rank==='N/A')}"><span>${esc(it.rank)}</span>${CARET}</button></div>
+  <hr class="sep">
   ${it.eps?`<button class="epb" data-act="ep" aria-haspopup="listbox" aria-expanded="false" aria-label="Episode"><span class="lbl">${esc(epName(it,it.ep-1))}</span><small>${it.ep}/${it.eps}</small>${CARET}<i style="width:${pct}%"></i></button>`:`<button class="epb none" data-act="epedit">+ Add episodes</button>`}
  </div></article>`;
 }
