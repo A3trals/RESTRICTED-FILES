@@ -57,9 +57,8 @@ h1{font-size:clamp(32px,6vw,52px);line-height:1.05;margin:0;font-weight:900;lett
   <div class="bar">
    <input id="q" type="search" placeholder="Search titles or notes" aria-label="Search">
    <select id="sort" aria-label="Sort">
-    <option value="order">My order</option>
+    <option value="order">A–Z</option>
     <option value="rank">Best ranked</option>
-    <option value="title">Title A–Z</option>
     <option value="recent">Recently updated</option>
    </select>
    <div class="seg" role="group" aria-label="View">
@@ -202,10 +201,13 @@ const sCol=Object.fromEntries(STATUS),rCol=Object.fromEntries(RANKS),rIdx=Object
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const safeUrl=u=>/^(\/_blob\/|data:image\/|https:\/\/)/.test(u||'')?u:'';
 let S=JSON.parse($('#data').textContent);
+const az=()=>S.items.sort((a,b)=>a.title.localeCompare(b.title,undefined,{numeric:true,sensitivity:'base'}));
 try{const l=JSON.parse(localStorage.getItem('animeTracker')||'null');if(l&&l.updated>S.updated)S=l}catch(e){}
 let A=null,ro=false,timer=null,ui={q:'',sort:'order',filter:'',view:location.hash==='#tiers'?'tier':'grid'};
 try{Object.assign(ui,JSON.parse(localStorage.getItem('animeTrackerUI')||'{}'),{q:''})}catch(e){}
 if(location.hash==='#tiers')ui.view='tier';
+if(ui.sort==='title')ui.sort='order';
+az();
 
 const setState=t=>$('#saveState').textContent=t;
 const hue=s=>{let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))%360;return h};
@@ -222,7 +224,6 @@ function shown(){
  const q=ui.q.toLowerCase();
  let L=S.items.map((it,i)=>({...it,n:i+1})).filter(it=>(!ui.filter||it.status===ui.filter)&&(!q||(it.title+' '+it.note).toLowerCase().includes(q)));
  if(ui.sort==='rank')L.sort((a,b)=>rIdx[a.rank]-rIdx[b.rank]||a.n-b.n);
- if(ui.sort==='title')L.sort((a,b)=>a.title.localeCompare(b.title));
  if(ui.sort==='recent')L.sort((a,b)=>(b.u||0)-(a.u||0));
  return L;
 }
@@ -232,11 +233,11 @@ function renderStats(){
   STATUS.filter(([n])=>c[n]).map(([n,col])=>`<button class="stat" data-f="${esc(n)}" aria-pressed="${ui.filter===n}"><span class="dot" style="background:${col}"></span><b>${c[n]}</b><span>${esc(n)}</span></button>`).join('');
 }
 function renderGrid(L){
- $('#hint').textContent=ui.sort==='order'?'Drag posters to reorder. Tap a poster to edit it.':'Tap a poster to edit it. Switch to “My order” to drag and reorder.';
+ $('#hint').textContent='Shows stay in A–Z order. Tap a poster to edit it.';
  if(!L.length)return `<p class="empty">Nothing here yet. Try another filter, or add an anime.</p>`;
  return `<div class="grid">`+L.map(it=>{
   const pct=it.eps?Math.min(100,it.ep/it.eps*100):0;
-  return `<article class="card" data-id="${esc(it.id)}" draggable="${ui.sort==='order'}">
+  return `<article class="card" data-id="${esc(it.id)}" draggable="false">
   <button class="cov" data-act="edit" aria-label="Edit ${esc(it.title)}">${coverHTML(it)}<span class="num">${it.n}</span><span class="edit">Edit</span></button>
   <div class="body"><div class="t">${esc(it.title)}</div>
   <div class="row"><select class="pill" data-act="status" aria-label="Status" style="${pillStyle(sCol[it.status])}">${opts(STATUS,it.status)}</select>
@@ -263,7 +264,7 @@ function render(){
 const find=id=>S.items.find(i=>i.id===id);
 
 function save(delay=1500){
- S.updated=Date.now();
+ az();S.updated=Date.now();
  try{localStorage.setItem('animeTracker',JSON.stringify(S))}catch(e){}
  render();
  if(ro){setState('· Read-only: changes stay on this device');return}
@@ -317,9 +318,6 @@ $('#view').addEventListener('dragover',e=>{
 $('#view').addEventListener('drop',e=>{
  if(!dragId)return;e.preventDefault();const it=find(dragId);
  if(ui.view==='tier'){const t=e.target.closest('.tier');if(t&&it.rank!==t.dataset.rank){it.rank=t.dataset.rank;it.u=Date.now();save()}}
- else{const t=e.target.closest('.card');if(!t||t.dataset.id===dragId)return;
-  const from=S.items.indexOf(it);S.items.splice(from,1);const to=S.items.indexOf(find(t.dataset.id));
-  S.items.splice(to+(from<=to?1:0),0,it);save()}
 });
 
 /* toolbar */
