@@ -765,7 +765,7 @@ function relock(){
  lock.hidden=false;void lock.offsetWidth;lock.classList.remove('gone');setTimeout(()=>$('#lkKey').focus(),50);
 }
 const poke=()=>{lastActive=Date.now()};
-['pointerdown','keydown','wheel','scroll','touchstart','touchmove'].forEach(t=>addEventListener(t,poke,{passive:true,capture:true}));
+['pointerdown','pointermove','keydown','wheel','scroll','touchstart','touchmove'].forEach(t=>addEventListener(t,poke,{passive:true,capture:true}));
 function idleCheck(){
  if(!isOpen)return;
  const v=document.querySelector('#vpVideo');if(v&&!v.paused&&!v.ended)poke();
