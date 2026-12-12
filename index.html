@@ -106,9 +106,11 @@ main{padding:var(--gap) 0 80px}
 .cov{position:relative;aspect-ratio:5/7;border:0;padding:0;display:block;width:100%;background:#0b0a10;overflow:hidden;border-radius:11px;cursor:pointer}
 .cov img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .4s}
 .card:hover .cov img{transform:scale(1.04)}
-.card .cov::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.4),transparent 24%);pointer-events:none}
+.card .cov::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.4),transparent 24%,transparent 66%,rgba(0,0,0,.55));pointer-events:none}
+.olay{position:absolute;left:12px;bottom:11px;z-index:1;font-size:15px;font-weight:800;line-height:1.1;color:#fff;text-shadow:0 1px 10px rgba(0,0,0,.6),0 1px 2px rgba(0,0,0,.5)}
+@media(max-width:620px){.olay{font-size:13px;left:9px;bottom:8px}}
 .gen{position:absolute;inset:0;display:flex;align-items:flex-end;padding:16px;text-align:left}
-.gen strong{position:relative;font-size:22px;line-height:1.08;font-weight:900;text-shadow:0 2px 14px rgba(0,0,0,.45);color:#fff}
+.gen strong{position:relative;z-index:1;font-size:22px;line-height:1.08;font-weight:900;text-shadow:0 2px 14px rgba(0,0,0,.45);color:#fff}
 .gen i{position:absolute;top:-14px;right:-8px;font-style:normal;font-size:150px;font-weight:900;opacity:.16;color:#fff;line-height:1}
 .num{position:absolute;top:9px;left:9px;z-index:1;min-width:28px;height:24px;padding:0 8px;display:grid;place-items:center;background:rgba(14,12,20,.72);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);color:#fff;font-size:12px;font-weight:800;border-radius:8px;font-variant-numeric:tabular-nums}
 .pen{position:absolute;top:8px;right:8px;z-index:1;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:rgba(14,12,20,.72);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);color:#fff;opacity:0;transform:scale(.9);transition:opacity .15s,transform .15s}
@@ -170,16 +172,11 @@ dialog::backdrop{background:rgba(8,6,14,.72);-webkit-backdrop-filter:blur(3px);b
 .f input:focus,.f textarea:focus{border-color:var(--acc2);outline:none}
 .f textarea{resize:vertical;min-height:84px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.ed{display:grid;grid-template-columns:150px minmax(0,1fr);gap:20px}
-.ed .cov{border-radius:12px;cursor:default}
-.ed .gen strong{font-size:16px}.ed .gen i{font-size:96px}
-.covacts{display:grid;gap:8px;margin-top:10px}
-.covacts .btn{height:38px;font-size:14px;padding:0 10px}
+.ed{display:grid;gap:20px}
 .fields{display:grid;gap:14px;align-content:start}
 .pick{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;height:44px;background:var(--bg);border:1px solid var(--line);border-radius:11px;padding:0 12px 0 7px}
 .pick:hover,.pick[aria-expanded=true]{border-color:var(--line2)}
 .pick .pill{pointer-events:none}
-@media(max-width:560px){.ed{grid-template-columns:1fr}.ed>div:first-child{display:grid;grid-template-columns:110px 1fr;gap:12px;align-items:end}.covacts{margin:0}}
 .epset{display:flex;gap:10px;align-items:flex-end}.epset .f{flex:1}
 .eplist{display:grid;gap:8px}
 .er{display:grid;grid-template-columns:68px minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:8px}
@@ -214,13 +211,6 @@ dialog::backdrop{background:rgba(8,6,14,.72);-webkit-backdrop-filter:blur(3px);b
   <div class="dh"><h2 id="dlgTitle">Add anime</h2><button type="button" class="x" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="db">
    <div class="ed">
-    <div>
-     <div class="cov" id="fPrev"></div>
-     <div class="covacts">
-      <label class="btn">Upload cover<input id="fFile" type="file" accept="image/*" hidden></label>
-      <button type="button" class="btn danger" id="fNoCov">Remove cover</button>
-     </div>
-    </div>
     <div class="fields">
      <label class="f">Title<input id="fTitle" required autocomplete="off"></label>
      <div class="two">
@@ -316,11 +306,11 @@ if(ui.filter&&!sCol[ui.filter])ui.filter='';
 /* ---------- rendering ---------- */
 const setState=t=>$('#saveState').textContent=t;
 const hue=s=>{let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))%360;return h};
-function coverHTML(title,cover){
- const u=safeUrl(cover);
- if(u)return `<img src="${esc(u)}" alt="">`;
+function coverHTML(title,cover,label){
+ const u=safeUrl(cover),ol=label?`<span class="olay">${esc(label)}</span>`:'';
+ if(u)return `<img src="${esc(u)}" alt="">${ol}`;
  const h=hue(title||'');
- return `<div class="gen" style="background:linear-gradient(160deg,hsl(${h} 60% 42%),hsl(${(h+50)%360} 55% 16%))"><i>${esc((title||'?')[0])}</i><strong>${esc(title)}</strong></div>`;
+ return `<div class="gen" style="background:linear-gradient(160deg,hsl(${h} 60% 42%),hsl(${(h+50)%360} 55% 16%))"><i>${esc((title||'?')[0])}</i>${label?'':`<strong>${esc(title)}</strong>`}</div>${ol}`;
 }
 const pillStyle=(c,dark)=>`background:${c};color:${dark?'#fff':'#14111c'}`;
 const statusPill=v=>`<span class="pill" style="${pillStyle(sCol[v])}"><span>${esc(v)}</span></span>`;
@@ -345,7 +335,7 @@ function renderStats(){
 function card({it,n},canDrag){
  const pct=it.eps?it.ep/it.eps*100:0;
  return `<article class="card" data-id="${esc(it.id)}" draggable="${canDrag}">
- <button class="cov" data-act="edit" aria-label="Edit ${esc(it.title)}">${coverHTML(it.title,curCover(it))}<span class="num">${n}</span><span class="pen">${PEN}</span></button>
+ <button class="cov" data-act="edit" aria-label="Edit ${esc(it.title)}">${coverHTML(it.title,curCover(it),it.eps?`Episode ${it.ep}`:'')}<span class="num">${n}</span><span class="pen">${PEN}</span></button>
  <div class="body">
   <h3 class="t">${esc(it.title)}</h3>
   <div class="meta">
@@ -498,26 +488,18 @@ document.querySelectorAll('dialog').forEach(d=>d.addEventListener('close',()=>cl
 
 /* ---------- edit dialog ---------- */
 const dlg=$('#dlg');let cur=null,draftCover='',delArmed=false,fS='Not started',fR='N/A';
-function prev(){$('#fPrev').innerHTML=coverHTML($('#fTitle').value||'New show',draftCover);$('#fNoCov').hidden=!draftCover}
 function drawPicks(){$('#fStatus').innerHTML=statusPill(fS)+CARET;$('#fRank').innerHTML=rankPill(fR)+CARET}
 function openDlg(it){
  cur=it||null;draftCover=it?.cover||'';delArmed=false;fS=it?.status||'Not started';fR=it?.rank||'N/A';
  $('#dlgTitle').textContent=it?'Edit anime':'Add anime';
  $('#fTitle').value=it?.title||'';$('#fNote').value=it?.note||'';
  $('#fEps').value=it?.eps||'';$('#fEpEdit').disabled=!it;$('#fEpEdit').title=it?'':'Save the show first';
- $('#fDel').hidden=!it;$('#fDel').textContent='Delete';drawPicks();prev();
+ $('#fDel').hidden=!it;$('#fDel').textContent='Delete';drawPicks();
  dlg.showModal();if(!it)$('#fTitle').focus();
 }
 $('#addBtn').onclick=()=>openDlg();
-$('#fTitle').addEventListener('input',prev);
 $('#fStatus').onclick=e=>{const b=e.currentTarget;if(menuAnchor===b){closeMenu();return}statusMenu(b,fS,v=>{fS=v;drawPicks()})};
 $('#fRank').onclick=e=>{const b=e.currentTarget;if(menuAnchor===b){closeMenu();return}rankMenu(b,fR,v=>{fR=v;drawPicks()})};
-$('#fNoCov').onclick=()=>{draftCover='';prev()};
-$('#fFile').addEventListener('change',async e=>{
- const f=e.target.files[0];if(!f)return;e.target.value='';
- $('#fPrev').innerHTML='<div class="gen"><strong>Loading…</strong></div>';
- const u=await toImage(f);if(u)draftCover=u;prev();
-});
 $('#fDel').onclick=()=>{
  if(!delArmed){delArmed=true;$('#fDel').textContent='Tap again to delete';return}
  const i=S.items.indexOf(cur),gone=cur,oldO=S.order.slice();S.items.splice(i,1);dlg.close();save(5500);
