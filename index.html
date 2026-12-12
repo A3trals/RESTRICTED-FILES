@@ -41,15 +41,15 @@ header{background:radial-gradient(900px 260px at 0% -20%,#2b1f45,transparent 70%
 h1{font-size:clamp(34px,6vw,52px);line-height:1.05;margin:0;font-weight:900;letter-spacing:-.025em}
 .sub{color:var(--mute);margin:8px 0 0;font-size:15px}
 .acts{display:flex;gap:10px;flex-wrap:wrap}
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:28px}
 .chip{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 14px;border-radius:999px;background:var(--panel);border:1px solid var(--line);font-size:14px;color:var(--mute);transition:background .15s,border-color .15s,color .15s}
 .chip:hover{border-color:var(--line2);color:var(--ink)}
 .chip b{color:var(--ink);font-weight:800;font-variant-numeric:tabular-nums}
 .chip i{width:9px;height:9px;border-radius:50%}
 .chip[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 .chip[aria-pressed=true] b{color:var(--bg)}
-.tools{padding:14px 0;margin-top:6px}
-@media(min-width:900px){.tools{position:sticky;top:0;z-index:5;background:rgba(18,16,25,.86);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}}
+.tools{padding:20px 0;margin-top:12px;border-bottom:1px solid #3d3756;box-shadow:0 1px 0 rgba(255,255,255,.03),0 10px 24px -14px rgba(0,0,0,.8)}
+@media(min-width:900px){.tools{position:sticky;top:0;z-index:5;background:rgba(18,16,25,.88);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}}
 .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .search{position:relative;flex:1 1 260px}
 .search svg{position:absolute;left:14px;top:50%;width:18px;height:18px;transform:translateY(-50%);color:var(--mute);pointer-events:none}
@@ -92,8 +92,8 @@ h1{font-size:clamp(34px,6vw,52px);line-height:1.05;margin:0;font-weight:900;lett
 </div>
 
 <style>
-main{padding:14px 0 70px}
-.hint{color:var(--mute);font-size:13px;margin:0 0 14px}
+main{padding:36px 0 80px}
+@media(max-width:620px){main{padding-top:22px}}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(226px,1fr));gap:22px}
 @media(max-width:620px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}}
 .card{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:10px;display:flex;flex-direction:column;gap:12px;transition:transform .2s,border-color .2s,box-shadow .2s}
@@ -146,7 +146,6 @@ main{padding:14px 0 70px}
 </style>
 <main>
  <div class="wrap">
-  <p class="hint" id="hint"></p>
   <div id="view"></div>
  </div>
 </main>
@@ -357,12 +356,10 @@ function card({it,n},canDrag){
 }
 function renderGrid(L){
  const canDrag=ui.sort==='mine'&&!ui.filter&&!ui.q.trim();
- $('#hint').textContent=ui.sort==='mine'?(canDrag?'Drag a poster in front of, behind or between others to set your order. New shows go at the end.':'Clear the search and filter to drag and reorder.'):'Tap a poster to edit it. Choose “My order” to arrange shows yourself.';
  if(!L.length)return S.items.length?`<div class="empty"><b>No matches</b>Try another search or filter.</div>`:`<div class="empty"><b>Your list is empty</b>Press “Add anime” to add your first show.</div>`;
  return `<div class="grid">${L.map(x=>card(x,canDrag)).join('')}</div>`;
 }
 function renderTiers(L){
- $('#hint').textContent='Drag shows between tiers to re-rank them. Tap one to edit it.';
  return `<div class="tiers">`+RANKS.map(([r,col])=>{
   const inT=L.filter(x=>x.it.rank===r);
   if(r==='N/A'&&!inT.length)return '';
