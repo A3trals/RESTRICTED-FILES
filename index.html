@@ -165,7 +165,17 @@ dialog::backdrop{background:rgba(8,6,14,.72);-webkit-backdrop-filter:blur(3px);b
 .x{width:40px;height:40px;border-radius:10px;border:0;background:none;color:var(--mute);display:grid;place-items:center}
 .x:hover{background:var(--raise);color:var(--ink)}
 .x svg{width:20px;height:20px}
-.db{padding:16px 24px 20px;display:grid;gap:16px;overflow-y:auto}
+.db{padding:16px 24px 20px;display:grid;gap:16px;overflow-y:auto;align-content:start}
+.tabs{display:flex;gap:4px;margin:10px 24px 0;border-bottom:1px solid var(--line)}
+.tabs button{position:relative;display:inline-flex;align-items:center;gap:8px;border:0;background:none;padding:10px 12px 12px;font-weight:700;font-size:15px;color:var(--mute);border-radius:8px 8px 0 0;transition:color .15s,background .15s}
+.tabs button:hover{color:var(--ink);background:var(--raise)}
+.tabs button[aria-selected=true]{color:var(--ink)}
+.tabs button[aria-selected=true]::after{content:'';position:absolute;left:10px;right:10px;bottom:-1px;height:3px;border-radius:3px 3px 0 0;background:var(--acc)}
+.tc{min-width:22px;height:20px;padding:0 6px;border-radius:999px;background:var(--raise);color:var(--mute);font-size:12px;font-weight:700;display:inline-grid;place-items:center}
+.tc:empty{display:none}
+#dlg{width:min(680px,94vw);height:min(720px,90vh)}
+#dlg .db{flex:1}
+#dlg .db{min-height:min(420px,56vh)}
 .df{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 20px;border-top:1px solid var(--line);background:#191622}
 .df>div{display:flex;gap:10px;margin-left:auto}
 .note{color:var(--mute);font-size:14px;margin:0}
@@ -231,39 +241,31 @@ dialog::backdrop{background:rgba(8,6,14,.72);-webkit-backdrop-filter:blur(3px);b
 <dialog id="dlg">
  <form id="form" method="dialog" style="display:contents">
   <div class="dh"><h2 id="dlgTitle">Add anime</h2><button type="button" class="x" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-  <div class="db">
-   <div class="ed">
-    <div class="fields">
-     <label class="f">Title<input id="fTitle" required autocomplete="off"></label>
-     <div class="two">
-      <div class="f">Status<button type="button" class="pick" id="fStatus" aria-haspopup="listbox" aria-expanded="false"></button></div>
-      <div class="f">Ranking<button type="button" class="pick" id="fRank" aria-haspopup="listbox" aria-expanded="false"></button></div>
-     </div>
-     <div class="two">
-      <label class="f">Number of episodes<input id="fEps" type="number" min="0" max="2000" inputmode="numeric" placeholder="0"></label>
-      <div class="f">Episode names and images<button type="button" class="btn" id="fEpEdit">Edit episodes</button></div>
-     </div>
-    </div>
+  <div class="tabs" role="tablist">
+   <button type="button" role="tab" id="tabA" aria-selected="true" aria-controls="panA">Edit anime</button>
+   <button type="button" role="tab" id="tabE" aria-selected="false" aria-controls="panE">Edit episodes<span class="tc" id="tabCount"></span></button>
+  </div>
+  <div class="db" id="panA" role="tabpanel" aria-labelledby="tabA">
+   <label class="f">Title<input id="fTitle" required autocomplete="off"></label>
+   <div class="two">
+    <div class="f">Status<button type="button" class="pick" id="fStatus" aria-haspopup="listbox" aria-expanded="false"></button></div>
+    <div class="f">Ranking<button type="button" class="pick" id="fRank" aria-haspopup="listbox" aria-expanded="false"></button></div>
    </div>
-   <label class="f">Notes<textarea id="fNote" rows="3" placeholder="Favourite arc, where you're up to, who recommended it…"></textarea></label>
+   <label class="f">Notes<textarea id="fNote" rows="4" placeholder="Favourite arc, where you're up to, who recommended it…"></textarea></label>
+  </div>
+  <div class="db" id="panE" role="tabpanel" aria-labelledby="tabE" hidden>
+   <div class="epset">
+    <label class="f">Number of episodes<input id="epCount" type="number" min="0" max="2000" inputmode="numeric"></label>
+    <button type="button" class="btn" id="epApply">Update list</button>
+   </div>
+   <p class="note">Rename any episode, give it an image, and add its video file. The poster shows the selected episode's image, and clicking the poster plays its video. Images are kept at full quality. Images and videos are saved in this browser only, so they aren't included in Backup.</p>
+   <div class="eplist" id="epList"></div>
   </div>
   <div class="df">
    <button type="button" class="btn danger" id="fDel">Delete</button>
    <div><button type="button" class="btn" data-close>Cancel</button><button type="submit" class="btn pri">Save</button></div>
   </div>
  </form>
-</dialog>
-<dialog id="epd">
- <div class="dh"><h2 id="epTitle">Episodes</h2><button type="button" class="x" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
- <div class="db">
-  <div class="epset">
-   <label class="f">Number of episodes<input id="epCount" type="number" min="0" max="2000" inputmode="numeric"></label>
-   <button type="button" class="btn" id="epApply">Update list</button>
-  </div>
-  <p class="note">Rename any episode, give it an image, and add its video file. The poster shows the selected episode's image, and clicking the poster plays its video. Images are kept at full quality. Images and videos are saved in this browser only, so they aren't included in Backup.</p>
-  <div class="eplist" id="epList"></div>
- </div>
- <div class="df"><div><button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn pri" id="epSave">Save</button></div></div>
 </dialog>
 <dialog id="vp">
  <div class="dh"><h2 id="vpTitle">Now playing</h2><button type="button" class="x" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
@@ -474,7 +476,6 @@ const rankMenu=(b,cur,pick)=>openMenu(b,RANKS.map(([n])=>mi(n,rankPill(n),n===cu
 
 /* ---------- card interactions ---------- */
 function pickEpisode(it,v){
- if(v==='__edit'){openEp(it);return}
  it.ep=Math.min(Math.max(1,+v||1),it.eps);it.u=Date.now();
  if(it.ep===it.eps&&it.status!=='Finished'){it.status='Finished';toast(`Finished ${it.title}! Don’t forget to rank it.`)}
  else if(it.status==='Not started')it.status='In progress';
@@ -485,12 +486,11 @@ $('#view').addEventListener('click',e=>{
  const it=find(b.closest('[data-id]').dataset.id),act=b.dataset.act;
  if(act==='edit')openDlg(it);
  if(act==='play')playVid(it);
- if(act==='epedit')openEp(it);
+ if(act==='epedit')openDlg(it,'eps');
  if(menuAnchor===b){closeMenu();return}
  if(act==='status')statusMenu(b,it.status,v=>{it.status=v;if(v==='Finished'&&it.eps)it.ep=it.eps;it.u=Date.now();save()});
  if(act==='rank')rankMenu(b,it.rank,v=>{it.rank=v;it.u=Date.now();save()});
- if(act==='ep')openMenu(b,`<div class="mh"><b>${esc(it.title)}</b><span>${it.ep} of ${it.eps}</span></div>`+it.episodes.map((x,i)=>mi(i+1,`<span class="ep"><span>${esc(epName(it,i))}</span></span>`,it.ep===i+1)).join('')+
-  '<div class="msep"></div>'+mi('__edit','<span>Edit episodes…</span>',false,'mf'),v=>pickEpisode(it,v));
+ if(act==='ep')openMenu(b,`<div class="mh"><b>${esc(it.title)}</b><span>${it.ep} of ${it.eps}</span></div>`+it.episodes.map((x,i)=>mi(i+1,`<span class="ep"><span>${esc(epName(it,i))}</span></span>`,it.ep===i+1)).join(''),v=>pickEpisode(it,v));
 });
 
 /* ---------- dragging ---------- */
@@ -525,17 +525,25 @@ addEventListener('hashchange',()=>{ui.view=location.hash==='#tiers'?'tier':'grid
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
 document.querySelectorAll('dialog').forEach(d=>d.addEventListener('close',()=>closeMenu(false)));
 
-/* ---------- edit dialog ---------- */
+/* ---------- edit dialog (two tabs) ---------- */
 const dlg=$('#dlg');let cur=null,draftCover='',delArmed=false,fS='Not started',fR='N/A';
+let epDraft=[],epTarget=-1;
 function drawPicks(){$('#fStatus').innerHTML=statusPill(fS)+CARET;$('#fRank').innerHTML=rankPill(fR)+CARET}
-function openDlg(it){
+function setTab(t){const e=t==='eps';$('#tabA').setAttribute('aria-selected',!e);$('#tabE').setAttribute('aria-selected',e);$('#panA').hidden=e;$('#panE').hidden=!e}
+function tabCount(){$('#tabCount').textContent=epDraft.length||''}
+function epRow(x,i){const u=imgUrl(x.cover);return `<div class="er" data-i="${i}"><button type="button" class="eth" data-a="img" aria-label="${u?'Change':'Add'} image for episode ${i+1}">${u?`<img src="${esc(u)}" alt="">`:PLUS}</button><div><div class="no">Episode ${i+1}</div><input data-a="name" value="${esc(x.name)}" placeholder="Episode ${i+1}" aria-label="Name of episode ${i+1}">${x.vid?`<div class="drop has"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 001.5.86l10.2-6.5a1 1 0 000-1.72L9.5 4.64A1 1 0 008 5.5z"/></svg><span class="vn" title="${esc(x.vname)}">${esc(x.vname||'Video')}</span><span class="vs">${x.vsize?fmtSize(x.vsize):''}</span><button type="button" class="ex" data-a="vclr">Remove</button></div>`:`<div class="drop" data-a="vid" role="button" tabindex="0" aria-label="Add a video file for episode ${i+1}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0L7 9m5-5l5 5M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg><span>Drop a video here, or click to choose</span></div>`}</div>${u?`<button type="button" class="ex" data-a="clr">Remove image</button>`:'<span></span>'}</div>`}
+function drawEps(){$('#epList').innerHTML=epDraft.length?epDraft.map(epRow).join(''):'<p class="note">No episodes yet. Enter how many there are and press Update list.</p>';tabCount()}
+function openDlg(it,tab){
  cur=it||null;draftCover=it?.cover||'';delArmed=false;fS=it?.status||'Not started';fR=it?.rank||'N/A';
- $('#dlgTitle').textContent=it?'Edit anime':'Add anime';
+ $('#dlgTitle').textContent=it?it.title:'Add anime';
  $('#fTitle').value=it?.title||'';$('#fNote').value=it?.note||'';
- $('#fEps').value=it?.eps||'';$('#fEpEdit').disabled=!it;$('#fEpEdit').title=it?'':'Save the show first';
- $('#fDel').hidden=!it;$('#fDel').textContent='Delete';drawPicks();
+ epRemoved.length=0;epDraft=(it?it.episodes:[]).map(x=>({...x}));$('#epCount').value=epDraft.length;drawEps();
+ $('#fDel').hidden=!it;$('#fDel').textContent='Delete';drawPicks();setTab(tab);
  dlg.showModal();if(!it)$('#fTitle').focus();
 }
+$('#tabA').onclick=()=>setTab('anime');$('#tabE').onclick=()=>setTab('eps');
+$('#dlg .tabs').addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();const to=$('#tabA').getAttribute('aria-selected')==='true'?'eps':'anime';setTab(to);(to==='eps'?$('#tabE'):$('#tabA')).focus()}});
+const openEp=it=>openDlg(it,'eps');
 $('#addBtn').onclick=()=>openDlg();
 $('#fStatus').onclick=e=>{const b=e.currentTarget;if(menuAnchor===b){closeMenu();return}statusMenu(b,fS,v=>{fS=v;drawPicks()})};
 $('#fRank').onclick=e=>{const b=e.currentTarget;if(menuAnchor===b){closeMenu();return}rankMenu(b,fR,v=>{fR=v;drawPicks()})};
@@ -545,22 +553,16 @@ $('#fDel').onclick=()=>{
  toast(`Deleted ${gone.title}`,()=>{S.items.splice(i,0,gone);S.order=oldO;save()});
 };
 $('#form').addEventListener('submit',e=>{
- e.preventDefault();const title=$('#fTitle').value.trim();if(!title)return;
- const episodes=resize(cur?cur.episodes:[],parseInt($('#fEps').value)||0);
- const v={title,status:fS,rank:fR,episodes,eps:episodes.length,ep:Math.min(cur?cur.ep:0,episodes.length),note:$('#fNote').value.trim(),cover:draftCover,u:Date.now()};
+ e.preventDefault();const title=$('#fTitle').value.trim();
+ if(!title){setTab('anime');$('#fTitle').focus();toast('Give the show a title first.');return}
+ if(+$('#epCount').value!==epDraft.length)epDraft=resize(epDraft,parseInt($('#epCount').value)||0);
+ const keep=new Set(epDraft.map(x=>x.vid).filter(Boolean));
+ if(cur)cur.episodes.forEach(x=>{if(x.vid&&!keep.has(x.vid))epRemoved.push(x.vid)});
+ epRemoved.forEach(id=>{if(id&&!keep.has(id))VDB.del(id).catch(()=>{})});epRemoved.length=0;
+ const v={title,status:fS,rank:fR,episodes:epDraft,eps:epDraft.length,ep:Math.min(cur?cur.ep:0,epDraft.length),note:$('#fNote').value.trim(),cover:draftCover,u:Date.now()};
  if(cur)Object.assign(cur,v);else S.items.push({id:'a'+Date.now().toString(36),...v});
  dlg.close();save();
 });
-$('#fEpEdit').onclick=()=>{if(cur){const n=parseInt($('#fEps').value);openEp(cur,isNaN(n)?null:n)}};
-
-/* ---------- episodes dialog ---------- */
-const epd=$('#epd');let epIt=null,epDraft=[],epTarget=-1;
-function epRow(x,i){const u=imgUrl(x.cover);return `<div class="er" data-i="${i}"><button type="button" class="eth" data-a="img" aria-label="${u?'Change':'Add'} image for episode ${i+1}">${u?`<img src="${esc(u)}" alt="">`:PLUS}</button><div><div class="no">Episode ${i+1}</div><input data-a="name" value="${esc(x.name)}" placeholder="Episode ${i+1}" aria-label="Name of episode ${i+1}">${x.vid?`<div class="drop has"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 001.5.86l10.2-6.5a1 1 0 000-1.72L9.5 4.64A1 1 0 008 5.5z"/></svg><span class="vn" title="${esc(x.vname)}">${esc(x.vname||'Video')}</span><span class="vs">${x.vsize?fmtSize(x.vsize):''}</span><button type="button" class="ex" data-a="vclr">Remove</button></div>`:`<div class="drop" data-a="vid" role="button" tabindex="0" aria-label="Add a video file for episode ${i+1}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0L7 9m5-5l5 5M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg><span>Drop a video here, or click to choose</span></div>`}</div>${u?`<button type="button" class="ex" data-a="clr">Remove image</button>`:'<span></span>'}</div>`}
-function drawEps(){$('#epList').innerHTML=epDraft.length?epDraft.map(epRow).join(''):'<p class="note">No episodes yet. Enter how many there are and press Update list.</p>'}
-function openEp(it,count){
- epIt=it;epRemoved.length=0;epDraft=it.episodes.map(x=>({...x}));if(count!=null)epDraft=resize(epDraft,count);
- $('#epTitle').textContent=it.title;$('#epCount').value=epDraft.length;drawEps();epd.showModal();
-}
 $('#epApply').onclick=()=>{epDraft=resize(epDraft,parseInt($('#epCount').value)||0);$('#epCount').value=epDraft.length;drawEps()};
 $('#epCount').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#epApply').click()}});
 $('#epList').addEventListener('input',e=>{const a=e.target.dataset.a,x=epDraft[+e.target.closest('.er').dataset.i];if(a==='name')x.name=e.target.value.trim()});
@@ -601,12 +603,6 @@ async function attachImage(i,f){
  const r2=$(`#epList .er[data-i="${i}"]`);if(r2)r2.outerHTML=epRow(epDraft[i],i);
 }
 $('#epFile').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f&&epTarget>=0)attachImage(epTarget,f)});
-$('#epSave').onclick=()=>{
- if(+$('#epCount').value!==epDraft.length)epDraft=resize(epDraft,parseInt($('#epCount').value)||0);
- const keep=new Set(epDraft.map(x=>x.vid).filter(Boolean));epIt.episodes.forEach(x=>{if(x.vid&&!keep.has(x.vid))epRemoved.push(x.vid)});epRemoved.forEach(id=>{if(id&&!keep.has(id))VDB.del(id).catch(()=>{})});epRemoved.length=0;
- epIt.episodes=epDraft;epIt.eps=epDraft.length;epIt.ep=Math.min(epIt.ep,epIt.eps);epIt.u=Date.now();
- epd.close();if(dlg.open&&cur===epIt)$('#fEps').value=epIt.eps||'';save();
-};
 
 /* ---------- video player ---------- */
 const vp=$('#vp'),vv=$('#vpVideo');let vpIt=null,vpUrl=null;
