@@ -57,7 +57,8 @@ h1{font-size:clamp(32px,6vw,52px);line-height:1.05;margin:0;font-weight:900;lett
   <div class="bar">
    <input id="q" type="search" placeholder="Search titles or notes" aria-label="Search">
    <select id="sort" aria-label="Sort">
-    <option value="order">A–Z</option>
+    <option value="az">A–Z</option>
+    <option value="mine">My order</option>
     <option value="rank">Best ranked</option>
     <option value="recent">Recently updated</option>
    </select>
@@ -72,10 +73,14 @@ h1{font-size:clamp(32px,6vw,52px);line-height:1.05;margin:0;font-weight:900;lett
 <style>
 main{padding:18px 0 60px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:18px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column;transition:transform .15s,border-color .15s}
+.card{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:14px;display:flex;flex-direction:column;transition:transform .15s,border-color .15s}
 .card:hover{border-color:#4a4363}
 .card.drag{opacity:.4}
 .card.over{border-color:var(--acc2);transform:scale(1.02)}
+.card>.cov{border-radius:13px 13px 0 0}
+.card[draggable=true]{cursor:grab}
+.card.ins-b::before,.card.ins-a::after{content:'';position:absolute;top:4px;bottom:4px;width:4px;border-radius:2px;background:var(--acc2);box-shadow:0 0 12px var(--acc2)}
+.card.ins-b::before{left:-11px}.card.ins-a::after{right:-11px}
 .cov{position:relative;aspect-ratio:2/3;border:0;padding:0;display:block;width:100%;background:#000;overflow:hidden}
 .cov img{width:100%;height:100%;object-fit:cover;display:block}
 .gen{position:absolute;inset:0;display:flex;align-items:flex-end;padding:14px;text-align:left}
@@ -201,13 +206,14 @@ const sCol=Object.fromEntries(STATUS),rCol=Object.fromEntries(RANKS),rIdx=Object
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const safeUrl=u=>/^(\/_blob\/|data:image\/|https:\/\/)/.test(u||'')?u:'';
 let S=JSON.parse($('#data').textContent);
+function syncOrder(){const ids=new Set(S.items.map(i=>i.id));S.order=(Array.isArray(S.order)?S.order:[]).filter(id=>ids.has(id));const have=new Set(S.order);S.items.forEach(i=>{if(!have.has(i.id))S.order.push(i.id)})}
 const az=()=>S.items.sort((a,b)=>a.title.localeCompare(b.title,undefined,{numeric:true,sensitivity:'base'}));
 try{const l=JSON.parse(localStorage.getItem('animeTracker')||'null');if(l&&l.updated>S.updated)S=l}catch(e){}
-let A=null,ro=false,timer=null,ui={q:'',sort:'order',filter:'',view:location.hash==='#tiers'?'tier':'grid'};
+let A=null,ro=false,timer=null,ui={q:'',sort:'az',filter:'',view:location.hash==='#tiers'?'tier':'grid'};
 try{Object.assign(ui,JSON.parse(localStorage.getItem('animeTrackerUI')||'{}'),{q:''})}catch(e){}
 if(location.hash==='#tiers')ui.view='tier';
-if(ui.sort==='title')ui.sort='order';
-az();
+if(!['az','mine','rank','recent'].includes(ui.sort))ui.sort='az';
+az();syncOrder();
 
 const setState=t=>$('#saveState').textContent=t;
 const hue=s=>{let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))%360;return h};
@@ -222,8 +228,10 @@ const opts=(list,v)=>list.map(([n])=>`<option${n===v?' selected':''}>${esc(n)}</
 
 function shown(){
  const q=ui.q.toLowerCase();
- let L=S.items.map((it,i)=>({...it,n:i+1})).filter(it=>(!ui.filter||it.status===ui.filter)&&(!q||(it.title+' '+it.note).toLowerCase().includes(q)));
+ const pos=ui.sort==='mine'?Object.fromEntries(S.order.map((id,i)=>[id,i])):null;
+ let L=S.items.map((it,i)=>({...it,n:(pos?pos[it.id]:i)+1})).filter(it=>(!ui.filter||it.status===ui.filter)&&(!q||(it.title+' '+it.note).toLowerCase().includes(q)));
  if(ui.sort==='rank')L.sort((a,b)=>rIdx[a.rank]-rIdx[b.rank]||a.n-b.n);
+ if(ui.sort==='mine')L.sort((a,b)=>a.n-b.n);
  if(ui.sort==='recent')L.sort((a,b)=>(b.u||0)-(a.u||0));
  return L;
 }
@@ -233,11 +241,12 @@ function renderStats(){
   STATUS.filter(([n])=>c[n]).map(([n,col])=>`<button class="stat" data-f="${esc(n)}" aria-pressed="${ui.filter===n}"><span class="dot" style="background:${col}"></span><b>${c[n]}</b><span>${esc(n)}</span></button>`).join('');
 }
 function renderGrid(L){
- $('#hint').textContent='Shows stay in A–Z order. Tap a poster to edit it.';
+ const canDrag=ui.sort==='mine'&&!ui.filter&&!ui.q;
+ $('#hint').textContent=ui.sort==='mine'?(canDrag?'Drag a poster in front of, behind or between others to set your order. New shows go at the end.':'Clear the search and filter to drag and reorder.'):'Tap a poster to edit it. Choose “My order” to arrange shows yourself.';
  if(!L.length)return `<p class="empty">Nothing here yet. Try another filter, or add an anime.</p>`;
  return `<div class="grid">`+L.map(it=>{
   const pct=it.eps?Math.min(100,it.ep/it.eps*100):0;
-  return `<article class="card" data-id="${esc(it.id)}" draggable="false">
+  return `<article class="card" data-id="${esc(it.id)}" draggable="${canDrag}">
   <button class="cov" data-act="edit" aria-label="Edit ${esc(it.title)}">${coverHTML(it)}<span class="num">${it.n}</span><span class="edit">Edit</span></button>
   <div class="body"><div class="t">${esc(it.title)}</div>
   <div class="row"><select class="pill" data-act="status" aria-label="Status" style="${pillStyle(sCol[it.status])}">${opts(STATUS,it.status)}</select>
@@ -264,7 +273,7 @@ function render(){
 const find=id=>S.items.find(i=>i.id===id);
 
 function save(delay=1500){
- az();S.updated=Date.now();
+ az();syncOrder();S.updated=Date.now();
  try{localStorage.setItem('animeTracker',JSON.stringify(S))}catch(e){}
  render();
  if(ro){setState('· Read-only: changes stay on this device');return}
@@ -310,14 +319,24 @@ $('#view').addEventListener('click',e=>{
 });
 let dragId=null;
 $('#view').addEventListener('dragstart',e=>{const c=e.target.closest('[data-id][draggable=true]');if(!c)return;dragId=c.dataset.id;c.classList.add('drag');e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain',dragId)}catch(x){}});
-$('#view').addEventListener('dragend',()=>{dragId=null;document.querySelectorAll('.drag,.over').forEach(x=>x.classList.remove('drag','over'))});
+const clearMarks=()=>document.querySelectorAll('.over,.ins-a,.ins-b').forEach(x=>x.classList.remove('over','ins-a','ins-b'));
+let ins=null;
+$('#view').addEventListener('dragend',()=>{dragId=null;ins=null;clearMarks();document.querySelectorAll('.drag').forEach(x=>x.classList.remove('drag'))});
 $('#view').addEventListener('dragover',e=>{
- if(!dragId)return;const t=e.target.closest(ui.view==='tier'?'.tier':'.card');if(!t)return;
- e.preventDefault();document.querySelectorAll('.over').forEach(x=>x!==t&&x.classList.remove('over'));t.classList.add('over');
+ if(!dragId)return;
+ if(ui.view==='tier'){const t=e.target.closest('.tier');if(!t)return;e.preventDefault();clearMarks();t.classList.add('over');return}
+ if(!e.target.closest('.grid'))return;e.preventDefault();
+ let c=e.target.closest('.card'),best=1e12;
+ if(!c)for(const x of document.querySelectorAll('.grid .card')){const r=x.getBoundingClientRect(),dx=Math.max(r.left-e.clientX,0,e.clientX-r.right),dy=Math.max(r.top-e.clientY,0,e.clientY-r.bottom),d=dy*1e4+dx;if(d<best){best=d;c=x}}
+ let after=false;if(c){const r=c.getBoundingClientRect();after=e.clientX>r.left+r.width/2}
+ if(!c||c.dataset.id===dragId){clearMarks();ins=null;return}
+ if(!ins||ins.id!==c.dataset.id||ins.after!==after){clearMarks();c.classList.add(after?'ins-a':'ins-b');ins={id:c.dataset.id,after}}
 });
 $('#view').addEventListener('drop',e=>{
  if(!dragId)return;e.preventDefault();const it=find(dragId);
  if(ui.view==='tier'){const t=e.target.closest('.tier');if(t&&it.rank!==t.dataset.rank){it.rank=t.dataset.rank;it.u=Date.now();save()}}
+ else if(ins){const o=S.order.filter(id=>id!==dragId);let k=o.indexOf(ins.id);if(k>=0){o.splice(k+(ins.after?1:0),0,dragId);S.order=o;save()}}
+ ins=null;clearMarks();
 });
 
 /* toolbar */
@@ -352,8 +371,8 @@ $('#fFile').addEventListener('change',async e=>{
 });
 $('#fDel').onclick=()=>{
  if(!delArmed){delArmed=true;$('#fDel').textContent='Tap again to delete';return}
- const i=S.items.indexOf(cur),gone=cur;S.items.splice(i,1);dlg.close();save(5500);
- toast(`Deleted ${gone.title}`,()=>{S.items.splice(i,0,gone);save()});
+ const i=S.items.indexOf(cur),gone=cur,oldO=S.order.slice();S.items.splice(i,1);dlg.close();save(5500);
+ toast(`Deleted ${gone.title}`,()=>{S.items.splice(i,0,gone);S.order=oldO;save()});
 };
 $('#form').addEventListener('submit',e=>{
  e.preventDefault();const title=$('#fTitle').value.trim();if(!title)return;
@@ -365,16 +384,17 @@ $('#form').addEventListener('submit',e=>{
 
 /* backup */
 const bak=$('#bak');
-$('#bakBtn').onclick=()=>{$('#bakText').value=JSON.stringify({app:'animeTracker',v:1,items:S.items});bak.showModal()};
+$('#bakBtn').onclick=()=>{$('#bakText').value=JSON.stringify({app:'animeTracker',v:2,items:S.items,order:S.order});bak.showModal()};
 $('#bakClose').onclick=()=>bak.close();
 $('#bakCopy').onclick=()=>{const t=$('#bakText');t.select();(navigator.clipboard?navigator.clipboard.writeText(t.value):Promise.reject()).then(()=>toast('Backup copied')).catch(()=>{try{document.execCommand('copy');toast('Backup copied')}catch(x){toast('Select the text and copy it yourself')}})};
 $('#bakImport').onclick=()=>{
  let d;try{d=JSON.parse($('#bakText').value)}catch(x){toast('That doesn’t look like a backup');return}
  const items=Array.isArray(d)?d:d&&d.items;
  if(!Array.isArray(items)||!items.every(i=>i&&typeof i.title==='string')){toast('That doesn’t look like a backup');return}
- const old=S.items;
+ const old=S.items,oldO=S.order;
  S.items=items.map((i,n)=>({id:String(i.id||'a'+n+Date.now().toString(36)),title:i.title,status:sCol[i.status]?i.status:'Not started',rank:rCol[i.rank]?i.rank:'N/A',ep:+i.ep||0,eps:+i.eps||0,note:String(i.note||''),cover:typeof i.cover==='string'?i.cover:'',u:+i.u||0}));
- bak.close();save();toast(`Imported ${S.items.length} shows`,()=>{S.items=old;save()});
+ S.order=Array.isArray(d.order)?d.order.map(String):S.items.map(i=>i.id);
+ bak.close();save();toast(`Imported ${S.items.length} shows`,()=>{S.items=old;S.order=oldO;save()});
 };
 
 render();
