@@ -740,7 +740,7 @@ if(window.claude?.use)window.claude.use('artifact').then(a=>{A=a}).catch(()=>{})
 const KEY_SALT='1e4c88a2ce2144cb',KEY_HASH='7ae88dd9f1bfe0ffe2534f36e56e0d31c44074c00a2708b8bac23d9732f70b95';
 const MAIL_SALT='aa78deb876f8502a',MAIL_HASH='af6f3879c98d0467ed5961136681cd6bba9394c7f995b707c26910b29a205f4a';
 /* Email sending (EmailJS). Fill these in to turn on recovery emails. */
-const EMAILJS={service:'service_w6256xc',template:'template_fcxzyz7',publicKey:'4k7btdRlqQANthtUB'};
+const EMAILJS={service:'service_62ggilk',template:'template_fcxzyz7',publicKey:'4k7btdRlqQANthtUB'};
 const $=s=>document.querySelector(s),lock=$('#lock'),blurred=document.querySelectorAll('.lk-b');
 const enc=t=>new TextEncoder().encode(t);
 async function kdf(text,salt){const k=await crypto.subtle.importKey('raw',enc(text),'PBKDF2',false,['deriveBits']);const b=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:enc(salt),iterations:200000},k,256);return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
