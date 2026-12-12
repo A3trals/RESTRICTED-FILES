@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anime tracker</title>
+<meta name="claude:search" content="A personal anime watch tracker with poster cards, watch status and tier rankings from S+ to F. Change status and rank from pill dropdowns, track episodes, upload cover art, filter and search, and drag shows between tiers in a tier-list view. Dark, poster-wall look like a streaming library or MyAnimeList list.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;800;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#121019;--panel:#1c1926;--line:#2e2a3d;--ink:#f3f0fa;--mute:#a39db5;--acc:#ff4d6d;--acc2:#ffd166}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--acc2);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+.pill{border:0;border-radius:999px;padding:4px 10px;font-size:13px;font-weight:600;appearance:none;-webkit-appearance:none;cursor:pointer;text-align:center}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:linear-gradient(180deg,#221a33,var(--bg));padding:28px 0 18px}
+.top{display:flex;flex-wrap:wrap;gap:14px;align-items:end;justify-content:space-between}
+h1{font-size:clamp(32px,6vw,52px);line-height:1.05;margin:0;font-weight:900;letter-spacing:-.02em}
+.sub{color:var(--mute);margin:6px 0 0;font-size:15px}
+#saveState{font-size:13px;color:var(--mute)}
+.stats{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.stat{display:flex;gap:8px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 12px;min-height:44px}
+.stat b{font-size:20px;font-weight:800}
+.stat span{font-size:13px;color:var(--mute)}
+.stat[aria-pressed=true]{border-color:var(--acc2);background:#2a2338}
+.dot{width:10px;height:10px;border-radius:50%}
+.bar{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;align-items:center}
+.bar input,.bar select{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;font-size:16px}
+.bar input{flex:1 1 220px}
+.seg{display:flex;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:3px}
+.seg button{border:0;background:none;border-radius:8px;padding:8px 14px;min-height:38px;font-weight:600;color:var(--mute)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.add{background:var(--acc);border:0;border-radius:10px;padding:10px 18px;min-height:44px;font-weight:800;color:#fff}
+</style>
+<header>
+ <div class="wrap">
+  <div class="top">
+   <div>
+    <h1>Anime tracker</h1>
+    <p class="sub">Your watch list, ranked. <span id="saveState"></span></p>
+   </div>
+   <div style="display:flex;gap:10px;flex-wrap:wrap">
+    <button class="b" id="bakBtn">Backup</button>
+    <button class="add" id="addBtn">+ Add anime</button>
+   </div>
+  </div>
+  <div class="stats" id="stats"></div>
+  <div class="bar">
+   <input id="q" type="search" placeholder="Search titles or notes" aria-label="Search">
+   <select id="sort" aria-label="Sort">
+    <option value="order">My order</option>
+    <option value="rank">Best ranked</option>
+    <option value="title">Title A–Z</option>
+    <option value="recent">Recently updated</option>
+   </select>
+   <div class="seg" role="group" aria-label="View">
+    <button id="vGrid" aria-pressed="true">Posters</button>
+    <button id="vTier" aria-pressed="false">Tier list</button>
+   </div>
+  </div>
+ </div>
+</header>
+
+<style>
+main{padding:18px 0 60px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column;transition:transform .15s,border-color .15s}
+.card:hover{border-color:#4a4363}
+.card.drag{opacity:.4}
+.card.over{border-color:var(--acc2);transform:scale(1.02)}
+.cov{position:relative;aspect-ratio:2/3;border:0;padding:0;display:block;width:100%;background:#000;overflow:hidden}
+.cov img{width:100%;height:100%;object-fit:cover;display:block}
+.gen{position:absolute;inset:0;display:flex;align-items:flex-end;padding:14px;text-align:left}
+.gen strong{font-size:22px;line-height:1.05;font-weight:900;text-shadow:0 2px 12px rgba(0,0,0,.5);color:#fff}
+.gen i{position:absolute;top:-10px;right:-6px;font-style:normal;font-size:120px;font-weight:900;opacity:.18;color:#fff;line-height:1}
+.num{position:absolute;top:8px;left:8px;background:rgba(0,0,0,.65);color:#fff;font-size:13px;font-weight:700;border-radius:8px;padding:2px 8px}
+.edit{position:absolute;inset:auto 8px 8px auto;background:rgba(0,0,0,.65);color:#fff;font-size:13px;border-radius:8px;padding:2px 8px;opacity:0;transition:opacity .15s}
+.cov:hover .edit,.cov:focus-visible .edit{opacity:1}
+.body{padding:10px 12px 12px;display:flex;flex-direction:column;gap:8px;flex:1}
+.t{font-weight:700;font-size:15px;line-height:1.25}
+.row{display:flex;gap:6px;flex-wrap:wrap}
+.row .pill{min-height:32px}
+.prog{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute);margin-top:auto}
+.track{flex:1;height:6px;background:#2e2a3d;border-radius:4px;overflow:hidden}
+.track div{height:100%;background:var(--acc2)}
+.plus{border:1px solid var(--line);background:#26223a;border-radius:8px;width:32px;height:32px;font-weight:800;flex:none}
+.empty{color:var(--mute);text-align:center;padding:60px 0}
+.tiers{display:flex;flex-direction:column;gap:8px}
+.tier{display:grid;grid-template-columns:72px minmax(0,1fr);background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden;min-height:110px}
+.tier.over{border-color:var(--acc2)}
+.tl{display:flex;align-items:center;justify-content:center;font-weight:900;font-size:24px;color:#14111c}
+.tz{display:flex;flex-wrap:wrap;gap:8px;padding:8px;align-content:flex-start}
+.mini{width:68px;border:0;padding:0;background:none;cursor:grab;text-align:left}
+.mini .cov{border-radius:8px}
+.mini .gen{padding:6px}.mini .gen strong{font-size:11px}.mini .gen i{font-size:54px}
+.mini span{display:block;font-size:11px;line-height:1.2;margin-top:3px;color:var(--mute);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.hint{color:var(--mute);font-size:13px;margin:0 0 10px}
+</style>
+<main>
+ <div class="wrap">
+  <p class="hint" id="hint"></p>
+  <div id="view"></div>
+ </div>
+</main>
+
+<style>
+dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:0;width:min(560px,94vw)}
+dialog::backdrop{background:rgba(8,6,14,.7)}
+.dlg{padding:22px;display:grid;gap:14px}
+.dlg h2{margin:0;font-size:24px;font-weight:800}
+.f{display:grid;gap:6px;font-size:14px;color:var(--mute)}
+.f input,.f select,.f textarea{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:16px;min-height:44px;color:var(--ink)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.coverRow{display:flex;gap:14px;align-items:center}
+.coverRow .cov{width:84px;flex:none;border-radius:8px}
+.coverRow .gen strong{font-size:12px}.coverRow .gen i{font-size:60px}
+.btns{display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between}
+.b{border:1px solid var(--line);background:#26223a;border-radius:10px;padding:10px 16px;min-height:44px;font-weight:600}
+.b.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.b.del{color:#ff8fa3}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 14px;display:flex;gap:12px;align-items:center;font-weight:600;font-size:14px;box-shadow:0 10px 30px rgba(0,0,0,.4);z-index:9}
+.toast button{border:0;background:var(--acc);color:#fff;border-radius:8px;padding:6px 12px;font-weight:700}
+</style>
+<dialog id="dlg">
+ <form class="dlg" id="form" method="dialog">
+  <h2 id="dlgTitle">Add anime</h2>
+  <label class="f">Title<input id="fTitle" required></label>
+  <div class="two">
+   <label class="f">Status<select id="fStatus"></select></label>
+   <label class="f">Ranking<select id="fRank"></select></label>
+  </div>
+  <div class="two">
+   <label class="f">Episodes watched<input id="fEp" type="number" min="0" inputmode="numeric"></label>
+   <label class="f">Total episodes<input id="fEps" type="number" min="0" inputmode="numeric" placeholder="Unknown"></label>
+  </div>
+  <div class="f">Cover
+   <div class="coverRow">
+    <div class="cov" id="fPrev"></div>
+    <div style="display:grid;gap:8px">
+     <label class="b" style="text-align:center">Upload image<input id="fFile" type="file" accept="image/*" hidden></label>
+     <button type="button" class="b" id="fNoCov">Remove cover</button>
+    </div>
+   </div>
+  </div>
+  <label class="f">Notes<textarea id="fNote" rows="3" placeholder="Favourite arc, where you're up to, who recommended it…"></textarea></label>
+  <div class="btns">
+   <button type="button" class="b del" id="fDel">Delete</button>
+   <div style="display:flex;gap:10px">
+    <button type="button" class="b" id="fCancel">Cancel</button>
+    <button type="submit" class="b pri">Save</button>
+   </div>
+  </div>
+ </form>
+</dialog>
+<dialog id="bak">
+ <div class="dlg">
+  <h2>Backup your list</h2>
+  <p class="sub" style="margin:0">Copy this text and keep it somewhere safe, such as a note or an email to yourself. To restore it, or to move your list to another device, paste a backup into the box and press Import.</p>
+  <label class="f">Backup text<textarea id="bakText" rows="8" spellcheck="false"></textarea></label>
+  <div class="btns">
+   <button type="button" class="b" id="bakClose">Close</button>
+   <div style="display:flex;gap:10px">
+    <button type="button" class="b" id="bakCopy">Copy</button>
+    <button type="button" class="b pri" id="bakImport">Import</button>
+   </div>
+  </div>
+ </div>
+</dialog>
+<div id="toastBox"></div>
+
+<script id="data" type="application/json">{"updated":0,"items":[
+{"id":"a1","title":"Attack on Titan","status":"Finished","rank":"S+","ep":0,"eps":0,"note":"","cover":"","u":0},
+{"id":"a2","title":"Fullmetal Alchemist: Brotherhood","status":"Finished","rank":"S+","ep":0,"eps":0,"note":"","cover":"","u":0},
+{"id":"a3","title":"Demon Slayer","status":"Finished","rank":"A","ep":0,"eps":0,"note":"","cover":"","u":0},
+{"id":"a4","title":"DS: Infinite Castle Pt One","status":"Finished","rank":"S-","ep":0,"eps":0,"note":"","cover":"","u":0},
+{"id":"a5","title":"Jujutsu Kaisen","status":"Finished","rank":"A+","ep":0,"eps":0,"note":"","cover":"","u":0},
+{"id":"a6","title":"Classroom of the Elite","status":"New release","rank":"A-","ep":0,"eps":0,"note":"","cover":"","u":0},
+{"id":"a7","title":"Eighty Six","status":"Finished","rank":"S-","ep":0,"eps":0,"note":"","cover":"","u":0},
+{"id":"a8","title":"Bleach","status":"In progress","rank":"N/A","ep":0,"eps":0,"note":"","cover":"","u":0},
+{"id":"a9","title":"Bleach: TYBW","status":"Not started","rank":"N/A","ep":0,"eps":0,"note":"","cover":"","u":0},
+{"id":"a10","title":"Solo Leveling","status":"Finished","rank":"A-","ep":0,"eps":0,"note":"","cover":"","u":0},
+{"id":"a11","title":"The Misfit of Demon King Academy","status":"Finished","rank":"A-","ep":0,"eps":0,"note":"","cover":"","u":0},
+{"id":"a12","title":"Spy x Family","status":"New release","rank":"A-","ep":0,"eps":0,"note":"","cover":"","u":0}
+]}</script>
+
+<script>
+{
+const SRC='<!DOCTYPE html>\n'+document.documentElement.outerHTML;
+const $=s=>document.querySelector(s);
+const STATUS=[["Finished","#3ecf8e"],["In progress","#ffd166"],["Not started","#5aa9ff"],["New release","#b388ff"],["On hold","#ff9f5a"],["Dropped","#8a849c"]];
+const RANKS=[["S+","#c77dff"],["S","#e0a3ff"],["S-","#f3c4fb"],["A+","#ff4d6d"],["A","#ff758f"],["A-","#ffa3b5"],["B+","#ffb347"],["B","#ffcb80"],["B-","#ffe0b0"],["C","#9be7c4"],["D","#a0c4ff"],["F","#bdb2c9"],["N/A","#3a354a"]];
+const sCol=Object.fromEntries(STATUS),rCol=Object.fromEntries(RANKS),rIdx=Object.fromEntries(RANKS.map((r,i)=>[r[0],i]));
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safeUrl=u=>/^(\/_blob\/|data:image\/|https:\/\/)/.test(u||'')?u:'';
+let S=JSON.parse($('#data').textContent);
+try{const l=JSON.parse(localStorage.getItem('animeTracker')||'null');if(l&&l.updated>S.updated)S=l}catch(e){}
+let A=null,ro=false,timer=null,ui={q:'',sort:'order',filter:'',view:location.hash==='#tiers'?'tier':'grid'};
+try{Object.assign(ui,JSON.parse(localStorage.getItem('animeTrackerUI')||'{}'),{q:''})}catch(e){}
+if(location.hash==='#tiers')ui.view='tier';
+
+const setState=t=>$('#saveState').textContent=t;
+const hue=s=>{let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))%360;return h};
+function coverHTML(it){
+ const u=safeUrl(it.cover);
+ if(u)return `<img src="${esc(u)}" alt="" loading="lazy">`;
+ const h=hue(it.title);
+ return `<div class="gen" style="background:linear-gradient(160deg,hsl(${h} 60% 42%),hsl(${(h+50)%360} 55% 18%))"><i>${esc((it.title||'?')[0])}</i><strong>${esc(it.title)}</strong></div>`;
+}
+const pillStyle=(c,dark)=>`background:${c};color:${dark?'#fff':'#14111c'}`;
+const opts=(list,v)=>list.map(([n])=>`<option${n===v?' selected':''}>${esc(n)}</option>`).join('');
+
+function shown(){
+ const q=ui.q.toLowerCase();
+ let L=S.items.map((it,i)=>({...it,n:i+1})).filter(it=>(!ui.filter||it.status===ui.filter)&&(!q||(it.title+' '+it.note).toLowerCase().includes(q)));
+ if(ui.sort==='rank')L.sort((a,b)=>rIdx[a.rank]-rIdx[b.rank]||a.n-b.n);
+ if(ui.sort==='title')L.sort((a,b)=>a.title.localeCompare(b.title));
+ if(ui.sort==='recent')L.sort((a,b)=>(b.u||0)-(a.u||0));
+ return L;
+}
+function renderStats(){
+ const c={};S.items.forEach(i=>c[i.status]=(c[i.status]||0)+1);
+ $('#stats').innerHTML=`<button class="stat" data-f="" aria-pressed="${!ui.filter}"><b>${S.items.length}</b><span>All</span></button>`+
+  STATUS.filter(([n])=>c[n]).map(([n,col])=>`<button class="stat" data-f="${esc(n)}" aria-pressed="${ui.filter===n}"><span class="dot" style="background:${col}"></span><b>${c[n]}</b><span>${esc(n)}</span></button>`).join('');
+}
+function renderGrid(L){
+ $('#hint').textContent=ui.sort==='order'?'Drag posters to reorder. Tap a poster to edit it.':'Tap a poster to edit it. Switch to “My order” to drag and reorder.';
+ if(!L.length)return `<p class="empty">Nothing here yet. Try another filter, or add an anime.</p>`;
+ return `<div class="grid">`+L.map(it=>{
+  const pct=it.eps?Math.min(100,it.ep/it.eps*100):0;
+  return `<article class="card" data-id="${esc(it.id)}" draggable="${ui.sort==='order'}">
+  <button class="cov" data-act="edit" aria-label="Edit ${esc(it.title)}">${coverHTML(it)}<span class="num">${it.n}</span><span class="edit">Edit</span></button>
+  <div class="body"><div class="t">${esc(it.title)}</div>
+  <div class="row"><select class="pill" data-act="status" aria-label="Status" style="${pillStyle(sCol[it.status])}">${opts(STATUS,it.status)}</select>
+  <select class="pill" data-act="rank" aria-label="Ranking" style="${pillStyle(rCol[it.rank],it.rank==='N/A')}">${opts(RANKS,it.rank)}</select></div>
+  <div class="prog"><div class="track"><div style="width:${pct}%"></div></div><span>${it.ep||0}${it.eps?' / '+it.eps:''} ep</span><button class="plus" data-act="plus" aria-label="Add one episode">+1</button></div>
+  </div></article>`}).join('')+`</div>`;
+}
+function renderTiers(L){
+ $('#hint').textContent='Drag shows between tiers to re-rank them. Tap one to edit.';
+ return `<div class="tiers">`+RANKS.map(([r,col])=>{
+  const inT=L.filter(i=>i.rank===r);
+  if(r==='N/A'&&!inT.length)return '';
+  return `<section class="tier" data-rank="${esc(r)}"><div class="tl" style="background:${col};${r==='N/A'?'color:#fff;font-size:16px':''}">${esc(r)}</div><div class="tz">`+
+  inT.map(it=>`<button class="mini" draggable="true" data-id="${esc(it.id)}" data-act="edit" title="${esc(it.title)}"><div class="cov">${coverHTML(it)}</div><span>${esc(it.title)}</span></button>`).join('')+`</div></section>`}).join('')+`</div>`;
+}
+function render(){
+ renderStats();
+ $('#vGrid').setAttribute('aria-pressed',ui.view==='grid');$('#vTier').setAttribute('aria-pressed',ui.view==='tier');
+ $('#sort').value=ui.sort;
+ const L=shown();
+ $('#view').innerHTML=ui.view==='tier'?renderTiers(L):renderGrid(L);
+ try{localStorage.setItem('animeTrackerUI',JSON.stringify({sort:ui.sort,filter:ui.filter,view:ui.view}))}catch(e){}
+}
+const find=id=>S.items.find(i=>i.id===id);
+
+function save(delay=1500){
+ S.updated=Date.now();
+ try{localStorage.setItem('animeTracker',JSON.stringify(S))}catch(e){}
+ render();
+ if(ro){setState('· Read-only: changes stay on this device');return}
+ if(!A){setState('· Saved on this device');return}
+ setState('· Saving…');clearTimeout(timer);timer=setTimeout(publish,delay);
+}
+function publish(){
+ if(!A)return;
+ if($('#dlg').open){timer=setTimeout(publish,1000);return}
+ const json=JSON.stringify(S).replace(/</g,'\\u003c');
+ const html=SRC.replace(/(<script id="data" type="application\/json">)[\s\S]*?(<\/script>)/,(m,a,b)=>a+json+b);
+ try{sessionStorage.setItem('animeScroll',String(scrollY))}catch(e){}
+ A.publish(html).then(()=>setState('· Saved')).catch(e=>{
+  const c=e&&(e.code||e.name||e.message)||'';
+  if(/not_granted|not_writer/.test(c)){ro=true;setState('· Read-only: changes stay on this device')}
+  else if(!/conflict/.test(c))setState('· Couldn’t save, will retry on next change');
+ });
+}
+function toast(msg,undo){
+ const box=$('#toastBox');
+ box.innerHTML=`<div class="toast" role="status"><span>${esc(msg)}</span>${undo?'<button id="undo">Undo</button>':''}</div>`;
+ if(undo)$('#undo').onclick=()=>{undo();box.innerHTML=''};
+ clearTimeout(toast.t);toast.t=setTimeout(()=>box.innerHTML='',5000);
+}
+
+/* list interactions */
+$('#view').addEventListener('change',e=>{
+ const el=e.target,card=el.closest('[data-id]');if(!card)return;
+ const it=find(card.dataset.id);it.u=Date.now();
+ if(el.dataset.act==='status'){it.status=el.value;if(el.value==='Finished'&&it.eps)it.ep=it.eps}
+ if(el.dataset.act==='rank')it.rank=el.value;
+ save();
+});
+$('#view').addEventListener('click',e=>{
+ const b=e.target.closest('[data-act]');if(!b)return;
+ const id=b.closest('[data-id]').dataset.id,it=find(id);
+ if(b.dataset.act==='edit')openDlg(it);
+ if(b.dataset.act==='plus'){
+  it.ep=(it.ep||0)+1;if(it.eps&&it.ep>=it.eps){it.ep=it.eps;it.status='Finished';toast(`Finished ${it.title}! Don’t forget to rank it.`)}
+  else if(it.status==='Not started')it.status='In progress';
+  it.u=Date.now();save(2500);
+ }
+});
+let dragId=null;
+$('#view').addEventListener('dragstart',e=>{const c=e.target.closest('[data-id][draggable=true]');if(!c)return;dragId=c.dataset.id;c.classList.add('drag');e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain',dragId)}catch(x){}});
+$('#view').addEventListener('dragend',()=>{dragId=null;document.querySelectorAll('.drag,.over').forEach(x=>x.classList.remove('drag','over'))});
+$('#view').addEventListener('dragover',e=>{
+ if(!dragId)return;const t=e.target.closest(ui.view==='tier'?'.tier':'.card');if(!t)return;
+ e.preventDefault();document.querySelectorAll('.over').forEach(x=>x!==t&&x.classList.remove('over'));t.classList.add('over');
+});
+$('#view').addEventListener('drop',e=>{
+ if(!dragId)return;e.preventDefault();const it=find(dragId);
+ if(ui.view==='tier'){const t=e.target.closest('.tier');if(t&&it.rank!==t.dataset.rank){it.rank=t.dataset.rank;it.u=Date.now();save()}}
+ else{const t=e.target.closest('.card');if(!t||t.dataset.id===dragId)return;
+  const from=S.items.indexOf(it);S.items.splice(from,1);const to=S.items.indexOf(find(t.dataset.id));
+  S.items.splice(to+(from<=to?1:0),0,it);save()}
+});
+
+/* toolbar */
+$('#stats').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b){ui.filter=b.dataset.f;render()}});
+$('#q').addEventListener('input',e=>{ui.q=e.target.value;render()});
+$('#sort').addEventListener('change',e=>{ui.sort=e.target.value;render()});
+$('#vGrid').onclick=()=>{ui.view='grid';history.replaceState(null,'',location.pathname+location.search);render()};
+$('#vTier').onclick=()=>{ui.view='tier';location.hash='tiers';render()};
+addEventListener('hashchange',()=>{ui.view=location.hash==='#tiers'?'tier':'grid';render()});
+
+/* dialog */
+const dlg=$('#dlg');let cur=null,draftCover='',delArmed=false;
+$('#fStatus').innerHTML=opts(STATUS,'');$('#fRank').innerHTML=opts(RANKS,'');
+function prev(){$('#fPrev').innerHTML=coverHTML({title:$('#fTitle').value||'New',cover:draftCover})}
+function openDlg(it){
+ cur=it||null;draftCover=it?.cover||'';delArmed=false;
+ $('#dlgTitle').textContent=it?'Edit anime':'Add anime';
+ $('#fTitle').value=it?.title||'';$('#fStatus').value=it?.status||'Not started';$('#fRank').value=it?.rank||'N/A';
+ $('#fEp').value=it?.ep||0;$('#fEps').value=it?.eps||'';$('#fNote').value=it?.note||'';
+ $('#fDel').hidden=!it;$('#fDel').textContent='Delete';prev();
+ dlg.showModal();if(!it)$('#fTitle').focus();
+}
+$('#addBtn').onclick=()=>openDlg();
+$('#fCancel').onclick=()=>dlg.close();
+$('#fTitle').addEventListener('input',prev);
+$('#fNoCov').onclick=()=>{draftCover='';prev()};
+$('#fFile').addEventListener('change',async e=>{
+ const f=e.target.files[0];if(!f)return;e.target.value='';
+ const assets=window.claude?.use?await window.claude.use('assets').catch(()=>null):null;
+ if(assets){try{$('#fPrev').innerHTML='<div class="gen"><strong>Uploading…</strong></div>';const r=await assets.upload(f);draftCover=r.url;prev();return}catch(x){toast((x&&x.message)||'Upload failed, using a smaller copy')}}
+ try{const img=await createImageBitmap(f),w=300,h=Math.round(img.height*w/img.width),c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(img,0,0,w,h);draftCover=c.toDataURL('image/jpeg',.78);prev()}catch(x){toast('Couldn’t read that image')}
+});
+$('#fDel').onclick=()=>{
+ if(!delArmed){delArmed=true;$('#fDel').textContent='Tap again to delete';return}
+ const i=S.items.indexOf(cur),gone=cur;S.items.splice(i,1);dlg.close();save(5500);
+ toast(`Deleted ${gone.title}`,()=>{S.items.splice(i,0,gone);save()});
+};
+$('#form').addEventListener('submit',e=>{
+ e.preventDefault();const title=$('#fTitle').value.trim();if(!title)return;
+ const ep=Math.max(0,parseInt($('#fEp').value)||0),eps=Math.max(0,parseInt($('#fEps').value)||0);
+ const v={title,status:$('#fStatus').value,rank:$('#fRank').value,ep:eps?Math.min(ep,eps):ep,eps,note:$('#fNote').value.trim(),cover:draftCover,u:Date.now()};
+ if(cur)Object.assign(cur,v);else S.items.push({id:'a'+Date.now().toString(36),...v});
+ dlg.close();save();
+});
+
+/* backup */
+const bak=$('#bak');
+$('#bakBtn').onclick=()=>{$('#bakText').value=JSON.stringify({app:'animeTracker',v:1,items:S.items});bak.showModal()};
+$('#bakClose').onclick=()=>bak.close();
+$('#bakCopy').onclick=()=>{const t=$('#bakText');t.select();(navigator.clipboard?navigator.clipboard.writeText(t.value):Promise.reject()).then(()=>toast('Backup copied')).catch(()=>{try{document.execCommand('copy');toast('Backup copied')}catch(x){toast('Select the text and copy it yourself')}})};
+$('#bakImport').onclick=()=>{
+ let d;try{d=JSON.parse($('#bakText').value)}catch(x){toast('That doesn’t look like a backup');return}
+ const items=Array.isArray(d)?d:d&&d.items;
+ if(!Array.isArray(items)||!items.every(i=>i&&typeof i.title==='string')){toast('That doesn’t look like a backup');return}
+ const old=S.items;
+ S.items=items.map((i,n)=>({id:String(i.id||'a'+n+Date.now().toString(36)),title:i.title,status:sCol[i.status]?i.status:'Not started',rank:rCol[i.rank]?i.rank:'N/A',ep:+i.ep||0,eps:+i.eps||0,note:String(i.note||''),cover:typeof i.cover==='string'?i.cover:'',u:+i.u||0}));
+ bak.close();save();toast(`Imported ${S.items.length} shows`,()=>{S.items=old;save()});
+};
+
+render();
+try{const y=+sessionStorage.getItem('animeScroll');if(y){scrollTo(0,y);sessionStorage.removeItem('animeScroll')}}catch(e){}
+setState('');
+if(window.claude?.use)window.claude.use('artifact').then(a=>{A=a;if(!a)setState('· Changes save on this device')}).catch(()=>{});
+}
+</script>
+</body>
+</html>
