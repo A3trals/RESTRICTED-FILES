@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Anime tracker</title>
+<title>🔒 Restricted access</title>
 <meta name="claude:search" content="A personal anime watch tracker with poster cards, watch status and tier rankings from S+ to F. Pick status, ranking and the current episode from pill dropdowns, give episodes their own images, filter and search, drag shows into your own order or between tiers. Dark, poster-wall look like a streaming library or MyAnimeList list.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -67,22 +67,22 @@ h1{font-size:clamp(34px,6vw,52px);line-height:1.05;margin:0;font-weight:900;lett
 .seg button:hover{color:var(--ink)}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 </style>
-<header>
+<header class="lk-b" inert>
  <div class="wrap">
   <div class="top">
    <div>
-    <h1>Anime tracker</h1>
+    <h1>🔒[RESTRICTED ACCESS] 🔒</h1>
     <p class="sub"><span id="count"></span> <span id="saveState"></span></p>
    </div>
    <div class="acts">
     <button class="btn" id="bakBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg>Backup</button>
-    <button class="btn pri" id="addBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Add anime</button>
+    <button class="btn pri" id="addBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Import file</button>
    </div>
   </div>
   <div class="chips" id="stats"></div>
  </div>
 </header>
-<div class="tools">
+<div class="tools lk-b" inert>
  <div class="wrap bar">
   <label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="q" type="search" placeholder="Search titles or notes" aria-label="Search"></label>
   <button class="sortb" id="sortBtn" aria-haspopup="listbox" aria-expanded="false"><span>Sort</span><b id="sortLbl">A–Z</b><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
@@ -150,7 +150,7 @@ main{padding:var(--gap) 0 80px}
 .mini span{font-size:12px;line-height:1.25;margin-top:5px;color:var(--mute);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 @media(max-width:620px){.tier{grid-template-columns:56px minmax(0,1fr);min-height:120px}.tl{font-size:20px}.mini{width:70px}}
 </style>
-<main>
+<main class="lk-b" inert>
  <div class="wrap">
   <div id="view"></div>
  </div>
@@ -258,7 +258,7 @@ dialog::backdrop{background:rgba(8,6,14,.72);-webkit-backdrop-filter:blur(3px);b
 </style>
 <dialog id="dlg">
  <form id="form" method="dialog" style="display:contents">
-  <div class="dh"><h2 id="dlgTitle">Add anime</h2><button type="button" class="x" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="dh"><h2 id="dlgTitle">Import file</h2><button type="button" class="x" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="tabs" role="tablist">
    <button type="button" role="tab" id="tabA" aria-selected="true" aria-controls="panA">Edit anime</button>
    <button type="button" role="tab" id="tabE" aria-selected="false" aria-controls="panE">Edit episodes<span class="tc" id="tabCount"></span></button>
@@ -300,6 +300,62 @@ dialog::backdrop{background:rgba(8,6,14,.72);-webkit-backdrop-filter:blur(3px);b
 </dialog>
 <input id="epFile" type="file" accept="image/*" hidden>
 <input id="vidFile" type="file" accept="video/*,.mkv,.mp4,.webm,.mov,.m4v" hidden>
+<style>
+.lk-b{transition:filter .45s ease}
+body.locked .lk-b{filter:blur(16px) saturate(.8);pointer-events:none;user-select:none}
+body.locked{overflow:hidden}
+.lock{position:fixed;inset:0;z-index:70;display:grid;place-items:center;padding:20px;background:rgba(10,8,16,.45);transition:opacity .35s}
+.lock.gone{opacity:0;pointer-events:none}
+.lkc{width:min(420px,100%);background:var(--panel);border:1px solid var(--line2);border-radius:22px;padding:30px 28px 22px;box-shadow:0 30px 80px rgba(0,0,0,.6);text-align:center;animation:pop .25s ease-out}
+.lki{width:60px;height:60px;margin:0 auto 14px;border-radius:18px;display:grid;place-items:center;font-size:28px;background:linear-gradient(160deg,#2c2440,#1a1626);border:1px solid var(--line2)}
+.lkc h2{margin:0;font-size:24px;font-weight:900;letter-spacing:-.01em}
+.lkc .note{margin:6px 0 20px}
+.lkf{display:grid;gap:10px}
+.lkf input{width:100%;height:50px;background:var(--bg);border:1px solid var(--line);border-radius:13px;padding:0 16px;font-size:18px;letter-spacing:.12em;text-align:center;transition:border-color .15s}
+.lkf input::placeholder{letter-spacing:normal;color:var(--mute)}
+.lkf input:focus{outline:none;border-color:var(--acc2)}
+.lkf .btn{height:48px;width:100%}
+.lkerr{min-height:20px;margin:10px 0 4px;font-size:13px;font-weight:600;color:#ff8fa3}
+.lkerr.ok{color:#3ecf8e}
+.shake{animation:shake .4s}
+@keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+.lklink{border:0;background:none;color:var(--mute);font-size:13px;font-weight:600;padding:8px;border-radius:8px;text-decoration:underline;text-underline-offset:3px}
+.lklink:hover{color:var(--ink)}
+.lkrec{margin-top:6px;padding-top:16px;border-top:1px solid var(--line);text-align:left}
+.lkrec h3{margin:0 0 4px;font-size:15px;font-weight:800}
+.lkrec .note{margin:0 0 12px;font-size:13px}
+</style>
+<div id="lock" class="lock" role="dialog" aria-modal="true" aria-labelledby="lkT">
+ <div class="lkc" id="lkCard">
+  <div class="lki" aria-hidden="true">🔒</div>
+  <h2 id="lkT">Restricted access</h2>
+  <p class="note">Enter your access key to continue.</p>
+  <form class="lkf" id="lkForm" autocomplete="off">
+   <input id="lkKey" type="password" inputmode="numeric" placeholder="Access key" aria-label="Access key" autocomplete="current-password">
+   <button class="btn pri" id="lkGo">Unlock</button>
+  </form>
+  <p class="lkerr" id="lkErr" role="alert"></p>
+  <button type="button" class="lklink" id="lkForgot">Forgot your access key? Request recovery</button>
+  <div class="lkrec" id="lkRec" hidden>
+   <div id="rs1">
+    <h3>Request recovery</h3>
+    <p class="note">Type your recovery Gmail. If it matches, a recovery code is emailed to it so you can set a new access key.</p>
+    <form class="lkf" id="rf1"><input id="rMail" type="email" placeholder="you@gmail.com" aria-label="Recovery Gmail" autocomplete="email" style="letter-spacing:normal;font-size:16px"><button class="btn">Send recovery email</button></form>
+   </div>
+   <div id="rs2" hidden>
+    <h3>Enter your recovery code</h3>
+    <p class="note">Check your Gmail for a 6-digit code. It expires in 15 minutes.</p>
+    <form class="lkf" id="rf2"><input id="rCode" inputmode="numeric" maxlength="6" placeholder="6-digit code" aria-label="Recovery code"><button class="btn">Verify code</button></form>
+   </div>
+   <div id="rs3" hidden>
+    <h3>Set a new access key</h3>
+    <p class="note">Use at least 6 characters. This browser will use the new key from now on.</p>
+    <form class="lkf" id="rf3"><input id="rNew1" type="password" placeholder="New access key" aria-label="New access key" autocomplete="new-password"><input id="rNew2" type="password" placeholder="Type it again" aria-label="Confirm new access key" autocomplete="new-password"><button class="btn pri">Save new key</button></form>
+   </div>
+   <p class="lkerr" id="rErr" role="alert"></p>
+  </div>
+ </div>
+</div>
 <div id="toastBox"></div>
 
 <script id="data" type="application/json">{"updated":0,"items":[
@@ -405,7 +461,7 @@ function card({it,n},canDrag){
 }
 function renderGrid(L){
  const canDrag=ui.sort==='mine'&&!ui.filter&&!ui.q.trim();
- if(!L.length)return S.items.length?`<div class="empty"><b>No matches</b>Try another search or filter.</div>`:`<div class="empty"><b>Your list is empty</b>Press “Add anime” to add your first show.</div>`;
+ if(!L.length)return S.items.length?`<div class="empty"><b>No matches</b>Try another search or filter.</div>`:`<div class="empty"><b>Your list is empty</b>Press “Import file” to add your first show.</div>`;
  return `<div class="grid">${L.map(x=>card(x,canDrag)).join('')}</div>`;
 }
 function renderTiers(L){
@@ -567,7 +623,7 @@ function epRow(x,i){const u=imgUrl(x.cover);return `<div class="er" data-i="${i}
 function drawEps(){$('#epList').innerHTML=epDraft.length?epDraft.map(epRow).join(''):'<p class="note">No episodes yet. Enter how many there are and press Update list.</p>';tabCount()}
 function openDlg(it,tab){
  cur=it||null;draftCover=it?.cover||'';delArmed=false;fS=it?.status||'Not started';fR=it?.rank||'N/A';
- $('#dlgTitle').textContent=it?it.title:'Add anime';
+ $('#dlgTitle').textContent=it?it.title:'Import file';
  $('#fTitle').value=it?.title||'';$('#fNote').value=it?.note||'';
  epRemoved.length=0;epDraft=(it?it.episodes:[]).map(x=>({...x}));$('#epCount').value=epDraft.length;drawEps();
  $('#fDel').hidden=!it;$('#fDel').textContent='Delete';drawPicks();setTab(tab);
@@ -676,6 +732,75 @@ VDB.keys().then(async keys=>{const have=new Set(keys),used=new Set(),imgs=[];let
 }).catch(()=>{});
 try{const y=+sessionStorage.getItem('animeScroll');if(y){scrollTo(0,y);sessionStorage.removeItem('animeScroll')}}catch(e){}
 if(window.claude?.use)window.claude.use('artifact').then(a=>{A=a}).catch(()=>{});
+}
+</script>
+<script>
+{
+/* Access lock. Only salted hashes are stored here, never the key or the Gmail itself. */
+const KEY_SALT='1e4c88a2ce2144cb',KEY_HASH='7ae88dd9f1bfe0ffe2534f36e56e0d31c44074c00a2708b8bac23d9732f70b95';
+const MAIL_SALT='aa78deb876f8502a',MAIL_HASH='af6f3879c98d0467ed5961136681cd6bba9394c7f995b707c26910b29a205f4a';
+/* Email sending (EmailJS). Fill these in to turn on recovery emails. */
+const EMAILJS={service:'',template:'',publicKey:''};
+const $=s=>document.querySelector(s),lock=$('#lock'),blurred=document.querySelectorAll('.lk-b');
+const enc=t=>new TextEncoder().encode(t);
+async function kdf(text,salt){const k=await crypto.subtle.importKey('raw',enc(text),'PBKDF2',false,['deriveBits']);const b=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:enc(salt),iterations:200000},k,256);return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
+const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const keyRec=()=>{const o=get('animeLockKey',null);return o&&o.salt&&o.hash?o:{salt:KEY_SALT,hash:KEY_HASH}};
+function unlock(){
+ document.body.classList.remove('locked');blurred.forEach(el=>el.removeAttribute('inert'));
+ lock.classList.add('gone');setTimeout(()=>lock.hidden=true,380);
+ try{sessionStorage.setItem('animeUnlocked','1')}catch(e){}
+}
+let unlocked=false;try{unlocked=sessionStorage.getItem('animeUnlocked')==='1'}catch(e){}
+if(unlocked){blurred.forEach(el=>el.removeAttribute('inert'));lock.hidden=true}
+else{document.body.classList.add('locked');setTimeout(()=>$('#lkKey').focus(),50)}
+const err=(el,msg,ok)=>{const e=$(el);e.textContent=msg;e.classList.toggle('ok',!!ok)};
+const shake=()=>{const c=$('#lkCard');c.classList.remove('shake');void c.offsetWidth;c.classList.add('shake')};
+let fails=0,waitUntil=0;
+$('#lkForm').addEventListener('submit',async e=>{
+ e.preventDefault();const v=$('#lkKey').value.trim();if(!v)return;
+ if(Date.now()<waitUntil){err('#lkErr',`Too many tries. Wait ${Math.ceil((waitUntil-Date.now())/1000)} seconds.`);return}
+ $('#lkGo').disabled=true;$('#lkGo').textContent='Checking…';
+ const r=keyRec(),ok=(await kdf(v,r.salt))===r.hash;
+ $('#lkGo').disabled=false;$('#lkGo').textContent='Unlock';
+ if(ok){err('#lkErr','');unlock();return}
+ fails++;$('#lkKey').value='';shake();
+ if(fails>=5){waitUntil=Date.now()+30000;fails=0;err('#lkErr','Too many wrong tries. Wait 30 seconds.')}else err('#lkErr','That access key isn’t right.');
+ $('#lkKey').focus();
+});
+/* recovery */
+const step=n=>{['#rs1','#rs2','#rs3'].forEach((id,i)=>$(id).hidden=i!==n-1);err('#rErr','')};
+$('#lkForgot').onclick=()=>{const r=$('#lkRec');r.hidden=!r.hidden;if(!r.hidden){step(get('animeRecovery',null)&&get('animeRecovery',null).exp>Date.now()?2:1);(r.querySelector('div:not([hidden]) input')||{}).focus?.()}};
+let lastSend=0;
+$('#rf1').addEventListener('submit',async e=>{
+ e.preventDefault();const m=$('#rMail').value.trim().toLowerCase();if(!m)return;
+ if((await kdf(m,MAIL_SALT))!==MAIL_HASH){err('#rErr','That Gmail doesn’t match the recovery address.');return}
+ if(!EMAILJS.service||!EMAILJS.template||!EMAILJS.publicKey){err('#rErr','Recovery emails aren’t switched on for this site yet.');return}
+ if(Date.now()-lastSend<60000){err('#rErr','A recovery email was just sent. Wait a minute before trying again.');return}
+ const code=String(crypto.getRandomValues(new Uint32Array(1))[0]%1000000).padStart(6,'0'),salt=crypto.getRandomValues(new Uint32Array(2)).join('-');
+ err('#rErr','Sending…',true);
+ try{
+  const res=await fetch('https://api.emailjs.com/api/v1.0/email/send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({service_id:EMAILJS.service,template_id:EMAILJS.template,user_id:EMAILJS.publicKey,template_params:{to_email:m,code,site:location.origin+location.pathname,expires:'15 minutes'}})});
+  if(!res.ok)throw new Error(await res.text());
+  lastSend=Date.now();put('animeRecovery',{salt,hash:await kdf(code,salt),exp:Date.now()+15*60000,tries:0});
+  step(2);err('#rErr','Recovery email sent. Check your inbox and spam folder.',true);$('#rCode').focus();
+ }catch(x){err('#rErr','Couldn’t send the recovery email. Try again in a moment.')}
+});
+$('#rf2').addEventListener('submit',async e=>{
+ e.preventDefault();const c=$('#rCode').value.trim(),rec=get('animeRecovery',null);
+ if(!rec||rec.exp<Date.now()){localStorage.removeItem('animeRecovery');step(1);err('#rErr','That code has expired. Request a new one.');return}
+ if((await kdf(c,rec.salt))!==rec.hash){rec.tries=(rec.tries||0)+1;if(rec.tries>=5){localStorage.removeItem('animeRecovery');step(1);err('#rErr','Too many wrong codes. Request a new one.')}else{put('animeRecovery',rec);err('#rErr','That code isn’t right.')}return}
+ rec.ok=true;put('animeRecovery',rec);step(3);$('#rNew1').focus();
+});
+$('#rf3').addEventListener('submit',async e=>{
+ e.preventDefault();const a=$('#rNew1').value,b=$('#rNew2').value,rec=get('animeRecovery',null);
+ if(!rec||!rec.ok||rec.exp<Date.now()){step(1);err('#rErr','Your recovery session ended. Request a new code.');return}
+ if(a.length<6){err('#rErr','Use at least 6 characters.');return}
+ if(a!==b){err('#rErr','Those don’t match.');return}
+ const salt=crypto.getRandomValues(new Uint32Array(2)).join('-');put('animeLockKey',{salt,hash:await kdf(a,salt)});
+ localStorage.removeItem('animeRecovery');$('#lkRec').hidden=true;err('#lkErr','Access key changed. Unlock with your new key.',true);$('#lkKey').focus();
+});
 }
 </script>
 </body>
