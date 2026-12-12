@@ -229,17 +229,28 @@ dialog::backdrop{background:rgba(8,6,14,.72);-webkit-backdrop-filter:blur(3px);b
 .mi[aria-selected=true] .ep{color:var(--acc2)}
 .hasimg{display:grid;place-items:center;width:22px;height:22px;border-radius:6px;background:var(--raise);color:var(--mute);flex:none}
 .hasimg svg{width:14px;height:14px}
-.mh{position:sticky;top:-6px;z-index:1;display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:-6px -6px 4px;padding:10px 14px 8px;background:#1f1b2c;border-bottom:1px solid var(--line);font-size:12px;color:var(--mute)}
-.mh b{color:var(--ink);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mh span{flex:none;font-variant-numeric:tabular-nums}
-.mi .muted{color:var(--mute);font-weight:500}
-.menu.m4{max-height:224px}
-.menu.mgrid{min-width:0!important;width:auto;max-height:none;overflow:visible;padding:6px 10px 10px}
-.menu.mgrid .mh{position:static;margin:-6px -10px 10px}
-.egrid{display:grid;grid-template-columns:repeat(5,46px);grid-auto-rows:46px;gap:8px;max-height:100px;overflow-y:auto;overscroll-behavior:contain;scroll-snap-type:y mandatory;scroll-padding:0;padding-right:4px;scrollbar-width:thin}
-.mi.sq{display:grid;place-items:center;grid-template-columns:none;padding:0;min-height:0;width:46px;height:46px;border-radius:10px;background:var(--raise);border:1px solid var(--line);font-weight:700;font-size:14px;font-variant-numeric:tabular-nums;scroll-snap-align:start}
-.mi.sq:hover,.mi.sq:focus-visible{background:var(--hover);border-color:var(--line2)}
-.mi.sq[aria-selected=true]{background:var(--acc2);border-color:var(--acc2);color:#14111c}
+.menu.mep{padding:0;overflow:hidden;max-height:none;min-width:236px}
+.mh{display:grid;gap:9px;padding:13px 14px 12px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,#24203a,#1f1b2c)}
+.mh .r{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.mh b{color:var(--ink);font-size:14px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mh em{flex:none;font-style:normal;font-size:12px;font-weight:700;color:var(--mute);background:var(--raise);border:1px solid var(--line);border-radius:999px;padding:2px 9px;font-variant-numeric:tabular-nums}
+.mh em strong{color:var(--acc2)}
+.mh .bar{height:4px;border-radius:4px;background:var(--line);overflow:hidden}
+.mh .bar i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#ffb347,var(--acc2))}
+.elist,.egrid{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--line2) transparent}
+.elist{padding:6px;max-height:186px}
+.elist .mi{min-height:40px}
+.elist .mi .ep .n{flex:none;width:26px;color:var(--mute);font-size:12px;font-weight:700;font-variant-numeric:tabular-nums}
+.elist .mi[aria-selected=true]{background:rgba(255,209,102,.08)}
+.elist .mi[aria-selected=true] .n{color:var(--acc2)}
+.egrid{display:grid;grid-template-columns:repeat(5,44px);grid-auto-rows:44px;gap:8px;margin:12px 14px 14px;max-height:96px;scroll-snap-type:y mandatory;padding-right:2px}
+.fade{-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 26px),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 26px),transparent)}
+.egrid.fade{-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 16px),rgba(0,0,0,.25));mask-image:linear-gradient(to bottom,#000 calc(100% - 16px),rgba(0,0,0,.25))}
+.fade.end{-webkit-mask-image:none;mask-image:none}
+.mi.sq{display:grid;place-items:center;grid-template-columns:none;padding:0;min-height:0;width:44px;height:44px;border-radius:11px;background:var(--raise);border:1px solid var(--line);font-weight:700;font-size:14px;font-variant-numeric:tabular-nums;scroll-snap-align:start;transition:background .12s,border-color .12s,transform .12s}
+.mi.sq:hover,.mi.sq:focus-visible{background:var(--hover);border-color:var(--line2);transform:translateY(-1px)}
+.mi.sq.seen{background:rgba(255,209,102,.1);border-color:rgba(255,209,102,.28);color:#f5e2b0}
+.mi.sq[aria-selected=true]{background:var(--acc2);border-color:var(--acc2);color:#14111c;box-shadow:0 4px 14px -4px rgba(255,209,102,.6)}
 .msep{height:1px;background:var(--line);margin:6px 4px}
 .mi.mf{color:var(--acc2);font-weight:600}
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);max-width:calc(100vw - 32px);background:var(--ink);color:var(--bg);border-radius:14px;padding:11px 12px 11px 16px;display:flex;gap:14px;align-items:center;font-weight:600;font-size:14px;box-shadow:0 14px 34px rgba(0,0,0,.5);z-index:60;animation:pop .15s ease-out}
@@ -453,9 +464,11 @@ const menu=document.createElement('div');menu.className='menu';menu.hidden=true;
 let menuPick=null,menuAnchor=null;
 const CK='<svg class="ck" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const mi=(v,inner,sel,cls='')=>`<button type="button" class="mi ${cls}" role="option" data-v="${esc(v)}" aria-selected="${!!sel}">${CK}${inner}</button>`;
-function reveal(el,center){const box=el.closest('.egrid')||menu;const top=el.offsetTop-(box===menu?0:box.offsetTop),h=el.offsetHeight;
- if(box.classList.contains('egrid')){box.scrollTop=Math.floor((top+4)/(h+8))*(h+8);return}
- if(center)box.scrollTop=top-box.clientHeight/2+h/2;else if(top<box.scrollTop+40)box.scrollTop=top-40;else if(top+h>box.scrollTop+box.clientHeight)box.scrollTop=top+h-box.clientHeight}
+function fadeCheck(){menu.querySelectorAll('.fade').forEach(b=>b.classList.toggle('end',b.scrollTop+b.clientHeight>=b.scrollHeight-2))}
+function reveal(el,center){const box=el.closest('.egrid,.elist')||menu;const top=el.offsetTop-(box===menu?0:box.offsetTop),h=el.offsetHeight;
+ if(box.classList.contains('egrid')){box.scrollTop=Math.floor((top+4)/(h+8))*(h+8);fadeCheck();return}
+ if(center)box.scrollTop=top-box.clientHeight/2+h/2;else if(top<box.scrollTop)box.scrollTop=top-6;else if(top+h>box.scrollTop+box.clientHeight-20)box.scrollTop=top+h-box.clientHeight+20;fadeCheck()}
+menu.addEventListener('scroll',fadeCheck,true);
 function placeMenu(){
  if(!menuAnchor)return;const r=menuAnchor.getBoundingClientRect(),w=menu.offsetWidth,h=menu.offsetHeight;
  if(r.bottom<0||r.top>innerHeight){closeMenu(false);return}
@@ -465,7 +478,7 @@ function placeMenu(){
 function openMenu(anchor,html,onPick,cls=''){
  closeMenu(false);menu.className='menu'+(cls?' '+cls:'');(anchor.closest('dialog')||document.body).appendChild(menu);
  menu.innerHTML=html;menu.hidden=false;menuPick=onPick;menuAnchor=anchor;anchor.setAttribute('aria-expanded','true');
- if(cls!=='mgrid')menu.style.minWidth=Math.max(190,anchor.getBoundingClientRect().width)+'px';else menu.style.minWidth='';
+ if(cls!=='mep')menu.style.minWidth=Math.max(190,anchor.getBoundingClientRect().width)+'px';else menu.style.minWidth='';
  placeMenu();
  const sel=menu.querySelector('[aria-selected=true]')||menu.querySelector('.mi');
  if(sel){reveal(sel,true);sel.focus({preventScroll:true})}
@@ -506,9 +519,9 @@ $('#view').addEventListener('click',e=>{
  if(act==='status')statusMenu(b,it.status,v=>{it.status=v;if(v==='Finished'&&it.eps)it.ep=it.eps;it.u=Date.now();save()});
  if(act==='rank')rankMenu(b,it.rank,v=>{it.rank=v;it.u=Date.now();save()});
  if(act==='ep'){
-  const head=`<div class="mh"><b>${esc(it.title)}</b><span>${it.ep} of ${it.eps}</span></div>`;
-  if(it.eps>20)openMenu(b,head+`<div class="egrid" role="group" aria-label="Episodes">`+it.episodes.map((x,i)=>`<button type="button" class="mi sq" role="option" data-v="${i+1}" aria-selected="${it.ep===i+1}" title="${esc(epName(it,i))}">${i+1}</button>`).join('')+`</div>`,v=>pickEpisode(it,v),'mgrid');
-  else openMenu(b,head+it.episodes.map((x,i)=>mi(i+1,`<span class="ep"><span>${esc(epName(it,i))}</span></span>`,it.ep===i+1)).join(''),v=>pickEpisode(it,v),it.eps>4?'m4':'');
+  const head=`<div class="mh"><div class="r"><b>${esc(it.title)}</b><em><strong>${it.ep}</strong> / ${it.eps}</em></div><div class="bar"><i style="width:${it.ep/it.eps*100}%"></i></div></div>`;
+  if(it.eps>10)openMenu(b,head+`<div class="egrid${it.eps>10?' fade':''}" role="group" aria-label="Episodes">`+it.episodes.map((x,i)=>`<button type="button" class="mi sq${i+1<it.ep?' seen':''}" role="option" data-v="${i+1}" aria-selected="${it.ep===i+1}" title="${esc(epName(it,i))}">${i+1}</button>`).join('')+`</div>`,v=>pickEpisode(it,v),'mep');
+  else openMenu(b,head+`<div class="elist${it.eps>4?' fade':''}">`+it.episodes.map((x,i)=>mi(i+1,`<span class="ep"><span>${esc(epName(it,i))}</span></span>`,it.ep===i+1)).join('')+`</div>`,v=>pickEpisode(it,v),'mep');
  }
 });
 
