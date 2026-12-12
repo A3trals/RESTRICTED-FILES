@@ -330,7 +330,7 @@ const VDB=(()=>{let p;const open=()=>p||(p=new Promise((res,rej)=>{const q=index
 const curVid=it=>{const e=it.ep&&it.episodes&&it.episodes[it.ep-1];return e&&e.vid?e:null};
 const fmtSize=b=>b>=1e9?(b/1e9).toFixed(1)+' GB':Math.max(1,Math.round(b/1e6))+' MB';
 const curLink=it=>{const e=it.ep&&it.episodes&&it.episodes[it.ep-1];return e?fixLink(e.link):''};
-const curCover=it=>{const e=it.ep&&it.episodes&&it.episodes[it.ep-1];return (e&&imgUrl(e.cover))||imgUrl(it.cover)};
+const curCover=it=>{if(it.eps){const e=it.episodes[it.ep-1];return e?imgUrl(e.cover):''}return imgUrl(it.cover)};
 function syncOrder(){const ids=new Set(S.items.map(i=>i.id));S.order=(Array.isArray(S.order)?S.order:[]).filter(id=>ids.has(id));const have=new Set(S.order);S.items.forEach(i=>{if(!have.has(i.id))S.order.push(i.id)})}
 const az=()=>S.items.sort((a,b)=>a.title.localeCompare(b.title,undefined,{numeric:true,sensitivity:'base'}));
 S.items.forEach(norm);az();syncOrder();
