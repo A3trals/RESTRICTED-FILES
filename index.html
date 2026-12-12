@@ -749,12 +749,31 @@ const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const keyRec=()=>{const o=get('animeLockKey',null);return o&&o.salt&&o.hash?o:{salt:KEY_SALT,hash:KEY_HASH}};
 function unlock(){
  document.body.classList.remove('locked');blurred.forEach(el=>el.removeAttribute('inert'));
- lock.classList.add('gone');setTimeout(()=>lock.hidden=true,380);
- try{sessionStorage.setItem('animeUnlocked','1')}catch(e){}
+ lock.classList.add('gone');setTimeout(()=>{if(isOpen)lock.hidden=true},380);
+ isOpen=true;lastActive=Date.now();
 }
-let unlocked=false;try{unlocked=sessionStorage.getItem('animeUnlocked')==='1'}catch(e){}
-if(unlocked){blurred.forEach(el=>el.removeAttribute('inert'));lock.hidden=true}
-else{document.body.classList.add('locked');setTimeout(()=>$('#lkKey').focus(),50)}
+/* Locks on every page load (refresh or new tab) and after 5 minutes without activity. */
+const IDLE_MS=5*60*1000;let isOpen=false,lastActive=Date.now();
+try{sessionStorage.removeItem('animeUnlocked')}catch(e){}
+function relock(){
+ if(!isOpen)return;isOpen=false;
+ const v=document.querySelector('#vpVideo');if(v)v.pause();
+ document.querySelectorAll('dialog[open]').forEach(d=>d.close());
+ document.querySelectorAll('.menu').forEach(m=>m.hidden=true);
+ document.body.classList.add('locked');blurred.forEach(el=>el.setAttribute('inert',''));
+ $('#lkKey').value='';$('#lkRec').hidden=true;err('#lkErr','Locked after 5 minutes without activity.');
+ lock.hidden=false;void lock.offsetWidth;lock.classList.remove('gone');setTimeout(()=>$('#lkKey').focus(),50);
+}
+const poke=()=>{lastActive=Date.now()};
+['pointerdown','keydown','wheel','scroll','touchstart','touchmove'].forEach(t=>addEventListener(t,poke,{passive:true,capture:true}));
+function idleCheck(){
+ if(!isOpen)return;
+ const v=document.querySelector('#vpVideo');if(v&&!v.paused&&!v.ended)poke();
+ if(Date.now()-lastActive>=IDLE_MS)relock();
+}
+setInterval(idleCheck,5000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)idleCheck()});
+document.body.classList.add('locked');setTimeout(()=>$('#lkKey').focus(),50);
 const err=(el,msg,ok)=>{const e=$(el);e.textContent=msg;e.classList.toggle('ok',!!ok)};
 const shake=()=>{const c=$('#lkCard');c.classList.remove('shake');void c.offsetWidth;c.classList.add('shake')};
 let fails=0,waitUntil=0;
