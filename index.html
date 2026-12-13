@@ -443,6 +443,8 @@ function syncOrder(){const ids=new Set(S.items.map(i=>i.id));S.order=(Array.isAr
 const az=()=>S.items.sort((a,b)=>a.title.localeCompare(b.title,undefined,{numeric:true,sensitivity:'base'}));
 S.items.forEach(norm);az();syncOrder();
 /* Every show goes back to Episode 1 when the page loads (refresh / new tab) or locks. */
+/* While the lock screen is up, every poster shows its plain coloured cover and title. */
+let veiled=true;
 const resetEps=()=>{let c=false;S.items.forEach(it=>{if(it.eps&&it.ep!==1){it.ep=1;c=true}});return c};
 if(resetEps()){try{localStorage.setItem('animeTracker',JSON.stringify(S))}catch(e){}}
 
@@ -484,7 +486,7 @@ function renderStats(){
 function card({it,n},canDrag){
  const pct=it.eps?it.ep/it.eps*100:0;
  return `<article class="card${ui.sel&&ui.sel.has(it.id)?' picked':''}" data-id="${esc(it.id)}" draggable="${canDrag}"${ui.sel?` role="checkbox" tabindex="0" aria-checked="${ui.sel.has(it.id)}"`:''}>${ui.sel?`<span class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>`:''}
- <div class="pw">${(()=>{const V=curVid(it),inner=coverHTML(it.title,curCover(it),it.eps?`Episode ${it.ep}`:'')+`<span class="num">${n}</span>`;return V?`<button class="cov" data-act="play" aria-label="Play ${esc(it.title)} episode ${it.ep}">${inner}</button>`:`<button class="cov" data-act="edit" aria-label="Edit ${esc(it.title)}">${inner}</button>`})()}<button class="pen" data-act="edit" aria-label="Edit ${esc(it.title)}">${PEN}</button></div>
+ <div class="pw">${(()=>{const V=curVid(it),inner=coverHTML(it.title,veiled?'':curCover(it),!veiled&&it.eps?`Episode ${it.ep}`:'')+`<span class="num">${n}</span>`;return V?`<button class="cov" data-act="play" aria-label="Play ${esc(it.title)} episode ${it.ep}">${inner}</button>`:`<button class="cov" data-act="edit" aria-label="Edit ${esc(it.title)}">${inner}</button>`})()}<button class="pen" data-act="edit" aria-label="Edit ${esc(it.title)}">${PEN}</button></div>
  <div class="body">
   <div class="th"><h3 class="t">${esc(it.title)}</h3><button class="pill rk" data-act="rank" aria-label="Ranking: ${esc(it.rank)}" aria-haspopup="listbox" aria-expanded="false" style="${pillStyle(rCol[it.rank],it.rank==='N/A')}"><span>${esc(it.rank)}</span>${CARET}</button></div>
   <hr class="sep">
@@ -501,7 +503,7 @@ function renderTiers(L){
   const inT=L.filter(x=>x.it.rank===r);
   if(r==='N/A'&&!inT.length)return '';
   return `<section class="tier${inT.length?'':' vac'}" data-rank="${esc(r)}"><div class="tl" style="background:${col};${r==='N/A'?'color:#fff;font-size:18px':''}">${esc(r)}<small>${inT.length||''}</small></div><div class="tz">`+
-  (inT.length?inT.map(({it})=>`<button class="mini" draggable="true" data-id="${esc(it.id)}" data-act="edit" title="${esc(it.title)}"><div class="cov">${coverHTML(it.title,curCover(it))}</div><span>${esc(it.title)}</span></button>`).join(''):'<p>Drop shows here</p>')+`</div></section>`}).join('')+`</div>`;
+  (inT.length?inT.map(({it})=>`<button class="mini" draggable="true" data-id="${esc(it.id)}" data-act="edit" title="${esc(it.title)}"><div class="cov">${coverHTML(it.title,veiled?'':curCover(it))}</div><span>${esc(it.title)}</span></button>`).join(''):'<p>Drop shows here</p>')+`</div></section>`}).join('')+`</div>`;
 }
 function render(){
  renderStats();
@@ -779,7 +781,8 @@ $('#bakImport').onclick=()=>{
  bak.close();save();toast(`Imported ${S.items.length} shows`,()=>{S.items=old;S.order=oldO;save()});
 };
 
-addEventListener('tracker:locked',()=>{if(resetEps())save()});
+addEventListener('tracker:locked',()=>{veiled=true;if(resetEps())save();else render()});
+addEventListener('tracker:unlocked',()=>{veiled=false;render()});
 render();
 VDB.keys().then(async keys=>{const have=new Set(keys),used=new Set(),imgs=[];let changed=false;
  const ref=c=>{const m=/^idb:(i[a-z0-9]+)$/.exec(c||'');if(m&&have.has(m[1])){used.add(m[1]);imgs.push(m[1])}};
@@ -806,6 +809,7 @@ const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){ret
 const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const keyRec=()=>{const o=get('animeLockKey',null);return o&&o.salt&&o.hash?o:{salt:KEY_SALT,hash:KEY_HASH}};
 function unlock(){
+ dispatchEvent(new Event('tracker:unlocked'));
  document.body.classList.remove('locked');blurred.forEach(el=>el.removeAttribute('inert'));
  lock.classList.add('gone');setTimeout(()=>{if(isOpen)lock.hidden=true},380);
  isOpen=true;lastActive=Date.now();
