@@ -223,6 +223,12 @@ dialog::backdrop{background:rgba(8,6,14,.72);-webkit-backdrop-filter:blur(3px);b
 .vbody{background:#000}
 #vpVideo{display:block;width:100%;max-height:72vh;background:#000}
 #vp .df .note{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fullbk{display:grid;gap:10px;padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}
+.fullbk h3,.bkh{margin:0;font-size:16px;font-weight:800}
+.fbrow{display:flex;gap:10px;flex-wrap:wrap}
+#fullMsg:empty{display:none}
+#fullMsg{color:var(--ink);font-weight:600}
+#bak .db{max-height:none}
 #bakText{font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;min-height:150px}
 .menu{position:fixed;z-index:50;min-width:220px;background:#1f1b2c;border:1px solid var(--line2);border-radius:14px;box-shadow:0 20px 44px rgba(0,0,0,.6);padding:6px;min-width:190px;max-width:min(320px,92vw);max-height:min(380px,60vh);overflow-y:auto;overscroll-behavior:contain;animation:pop .12s ease-out}
 @keyframes pop{from{opacity:0;transform:translateY(-4px)}}
@@ -300,6 +306,13 @@ dialog::backdrop{background:rgba(8,6,14,.72);-webkit-backdrop-filter:blur(3px);b
 <dialog id="bak">
  <div class="dh"><h2>Backup your list</h2><button type="button" class="x" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
  <div class="db">
+  <div class="fullbk">
+   <h3>Full backup file</h3>
+   <p class="note">One file with your list, episode images and videos. Download it here, move it to your other device (for example with Google Drive, AirDrop or a USB cable), then press Restore from file there.</p>
+   <div class="fbrow"><button type="button" class="btn pri" id="fullOut">Download full backup</button><label class="btn">Restore from file<input type="file" id="fullIn" hidden></label></div>
+   <p class="note" id="fullMsg" aria-live="polite"></p>
+  </div>
+  <h3 class="bkh">Text backup (list only)</h3>
   <p class="note">Copy this text and keep it somewhere safe, such as a note or an email to yourself. To restore it, or to move your list to another device, paste a backup into the box and press Import.</p>
   <label class="f">Backup text<textarea id="bakText" rows="8" spellcheck="false"></textarea></label>
  </div>
@@ -775,11 +788,54 @@ $('#bakImport').onclick=()=>{
  const items=Array.isArray(d)?d:d&&d.items;
  if(!Array.isArray(items)||!items.every(i=>i&&typeof i.title==='string')){toast('That doesn’t look like a backup');return}
  const old=S.items,oldO=S.order;
- S.items=items.map((i,n)=>({id:String(i.id||'a'+n+Date.now().toString(36)),title:i.title,status:sCol[i.status]?i.status:'Not started',rank:rCol[i.rank]?i.rank:'N/A',ep:+i.ep||0,eps:+i.eps||0,note:String(i.note||''),cover:typeof i.cover==='string'?i.cover:'',u:+i.u||0,episodes:Array.isArray(i.episodes)?i.episodes.slice(0,2000).map(x=>({name:String(x&&x.name||''),cover:x&&typeof x.cover==='string'?x.cover:'',...(x&&typeof x.vid==='string'&&/^v[a-z0-9]+$/.test(x.vid)?{vid:x.vid,vname:String(x.vname||''),vsize:+x.vsize||0}:{})})):undefined}));
- S.items.forEach(norm);
+ S.items=cleanItems(items);
  S.order=Array.isArray(d.order)?d.order.map(String):S.items.map(i=>i.id);
  bak.close();save();toast(`Imported ${S.items.length} shows`,()=>{S.items=old;S.order=oldO;save()});
 };
+function cleanItems(items){
+ const out=items.map((i,n)=>({id:String(i.id||'a'+n+Date.now().toString(36)),title:i.title,status:sCol[i.status]?i.status:'Not started',rank:rCol[i.rank]?i.rank:'N/A',ep:+i.ep||0,eps:+i.eps||0,note:String(i.note||''),cover:typeof i.cover==='string'?i.cover:'',u:+i.u||0,episodes:Array.isArray(i.episodes)?i.episodes.slice(0,2000).map(x=>({name:String(x&&x.name||''),cover:x&&typeof x.cover==='string'?x.cover:'',...(x&&typeof x.vid==='string'&&/^v[a-z0-9]+$/.test(x.vid)?{vid:x.vid,vname:String(x.vname||''),vsize:+x.vsize||0}:{})})):undefined}));
+ out.forEach(norm);return out;
+}
+/* Full backup file: "ATBK" + 8-byte header length + JSON header + raw image/video bytes. */
+const fullMsg=t=>$('#fullMsg').textContent=t;
+$('#fullOut').onclick=async()=>{
+ const btn=$('#fullOut');btn.disabled=true;fullMsg('Preparing your backup…');
+ try{
+  const ids=new Set();
+  S.items.forEach(it=>{[it.cover,...it.episodes.map(x=>x.cover)].forEach(c=>{const m=/^idb:(i[a-z0-9]+)$/.exec(c||'');if(m)ids.add(m[1])});it.episodes.forEach(x=>{if(x.vid)ids.add(x.vid)})});
+  const files=[],parts=[];let off=0,miss=0;
+  for(const id of ids){let rec=null;try{rec=await VDB.get(id)}catch(x){}if(!rec||!rec.blob){miss++;continue}files.push({id,name:rec.name||'',type:rec.type||rec.blob.type||'',size:rec.blob.size,off});parts.push(rec.blob);off+=rec.blob.size}
+  const head=new TextEncoder().encode(JSON.stringify({app:'animeTracker',v:3,items:S.items,order:S.order,files}));
+  const pre=new Uint8Array(12),dv=new DataView(pre.buffer);pre.set([65,84,66,75]);dv.setUint32(4,Math.floor(head.length/2**32));dv.setUint32(8,head.length>>>0);
+  const blob=new Blob([pre,head,...parts],{type:'application/octet-stream'});
+  const d=new Date(),stamp=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`tracker-backup-${stamp}.atbak`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+  fullMsg(`Downloaded: ${S.items.length} shows, ${files.length} images and videos (${fmtSize(blob.size)}).`+(miss?` ${miss} file${miss>1?'s were':' was'} missing from this browser and left out.`:''));
+ }catch(x){fullMsg('Couldn’t make the backup file. Try again.')}
+ btn.disabled=false;
+};
+$('#fullIn').addEventListener('change',async e=>{
+ const f=e.target.files[0];e.target.value='';if(!f)return;
+ try{
+  const pre=new DataView(await f.slice(0,12).arrayBuffer());
+  if(pre.byteLength<12||String.fromCharCode(pre.getUint8(0),pre.getUint8(1),pre.getUint8(2),pre.getUint8(3))!=='ATBK')throw new Error('bad');
+  const len=pre.getUint32(4)*2**32+pre.getUint32(8),d=JSON.parse(await f.slice(12,12+len).text());
+  if(!d||d.app!=='animeTracker'||!Array.isArray(d.items)||!d.items.every(i=>i&&typeof i.title==='string'))throw new Error('bad');
+  const base=12+len,files=Array.isArray(d.files)?d.files:[];let n=0;
+  for(const x of files){
+   if(!/^[iv][a-z0-9]+$/.test(String(x.id))||!(x.size>=0)||!(x.off>=0)||base+x.off+x.size>f.size)continue;
+   fullMsg(`Restoring images and videos… ${++n} of ${files.length}`);
+   const b=f.slice(base+x.off,base+x.off+x.size,String(x.type||''));
+   await VDB.put(x.id,{blob:b,name:String(x.name||''),type:String(x.type||'')});
+   if(x.id[0]==='i'){const old=IMGS.get(x.id);if(old)URL.revokeObjectURL(old);IMGS.set(x.id,URL.createObjectURL(b))}
+  }
+  try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(x){}
+  const old=S.items,oldO=S.order;
+  S.items=cleanItems(d.items);S.order=Array.isArray(d.order)?d.order.map(String):S.items.map(i=>i.id);
+  save();fullMsg(`Restored ${S.items.length} shows and ${n} images and videos.`);
+  toast(`Restored ${S.items.length} shows from your backup`,()=>{S.items=old;S.order=oldO;save()});
+ }catch(x){fullMsg(/quota/i.test(String(x&&(x.name+x.message)))?'This device ran out of browser storage while restoring. Free up space and try again.':'That file isn’t a full backup from this tracker.')}
+});
 
 addEventListener('tracker:locked',()=>{veiled=true;if(resetEps())save();else render()});
 addEventListener('tracker:unlocked',()=>{veiled=false;render()});
